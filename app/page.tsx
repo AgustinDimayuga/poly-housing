@@ -27,7 +27,7 @@ export default function HeroPage(){
   return (
     <div>
       {/* Hero Section — Full Viewport */}
-      <section ref={heroRef} className="relative h-[100svh] -mt-16 md:-mt-20 overflow-hidden">
+      <section ref={heroRef} className="relative h-[105svh] -mt-16 md:-mt-20 overflow-hidden">
         <motion.div className="absolute inset-0" style={{ y: heroImageY }}>
           <img
             src="https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?w=1920&q=80"
@@ -38,7 +38,7 @@ export default function HeroPage(){
         </motion.div>
 
         <motion.div
-          className="relative container-full h-full flex flex-col justify-end pb-20 ml-25 md:pb-28 pt-16 md:pt-20"
+          className="relative container-full -mt-[1%] flex flex-col justify-end pb-20 ml-25 md:pb-28 pt-16 md:pt-20"
           style={{ opacity: heroOpacity }}
         >
           <motion.div
@@ -61,13 +61,13 @@ export default function HeroPage(){
               <span className="italic font-normal">Housing</span>
             </h1>
             <p className="text-base md:text-lg text-white/80 mb-10 leading-relaxed max-w-lg">
-              Handcrafted home goods and lifestyle pieces designed to bring
-              warmth and intention to everyday moments.
+              Student-friendly homes and quarter-length subleases near Cal Poly,
+              all in one place. Find your next spot in SLO without the stress.
             </p>
             <div className="flex flex-col sm:flex-row gap-4">
               <Button
                 variant="primary"
-                className="rounded-none px-10 py-6 text-sm tracking-[0.15em] uppercase btn-premium"
+                className="rounded-none px-10 py-6 text-sm tracking-[0.15em] ml-[2%] mt-[18%] uppercase btn-premium hover:bg-signup-title-green"
               >
                 <Link href="/signup">
                   Search Now
@@ -102,27 +102,28 @@ export default function HeroPage(){
             viewport={{ once: true, margin: "-100px" }}
             transition={{ duration: 0.8, ease: [0.25, 0.46, 0.45, 0.94] as const }}
           >
-            <p className="text-[11px] font-semibold tracking-[0.3em] uppercase text-primary mb-6">
-              About Us
-            </p>
-            <h2 className="font-serif text-3xl md:text-4xl lg:text-5xl text-foreground leading-[1.3] mb-8">
-              We believe in the beauty of slow living—in objects made with care,
-              materials that age gracefully, and spaces that invite{" "}
-              <span className="italic">pause</span>.
-            </h2>
-            <p className="text-muted-foreground leading-relaxed max-w-2xl mx-auto mb-10">
-              Every piece in our collection is selected for its material integrity,
-              its makers story, and its ability to endure beautifully. We work with
-              artisans who share our commitment to craft and sustainability.
-            </p>
-            <Button
+          <p className="text-[11px] font-semibold tracking-[0.3em] uppercase text-primary mb-6">
+            About Poly Housing
+          </p>
+          <h2 className="font-serif text-3xl md:text-4xl lg:text-5xl text-foreground leading-[1.3] mb-8">
+            Finding a place near campus shouldn't feel like a{" "}
+            <span className="italic">second major</span>.
+          </h2>
+          <p className="text-muted-foreground leading-relaxed max-w-2xl mx-auto mb-10">
+            Poly Housing is built by Cal Poly students to make the San Luis Obispo
+            housing search simpler. Browse student-friendly homes, find quarter-length
+            subleases, and connect directly with owners, realtors, and other students,
+            all in one place, so you can spend less time scrolling listings and more
+            time enjoying SLO.
+          </p>
+            {/* <Button
                 variant="primary"
               className="rounded-none px-10 py-6 text-sm tracking-[0.15em] uppercase"
             >
               <Link href="/">
                 Read Our Story
               </Link>
-            </Button>
+            </Button> */}
           </motion.div>
         </div>
       </section>
@@ -130,7 +131,7 @@ export default function HeroPage(){
       {/* Follow Us / Instagram Section */}
       <section className="py-20 md:py-28">
         <div className="container-full">
-          <motion.div
+          {/* <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
@@ -141,12 +142,12 @@ export default function HeroPage(){
               Follow Us
             </p>
             <h2 className="font-serif text-3xl md:text-4xl text-foreground mb-4">
-              @maisonhome
+              @
             </h2>
             <p className="text-muted-foreground max-w-md mx-auto">
               Join our community and get inspired by curated spaces and behind-the-scenes moments.
             </p>
-          </motion.div>
+          </motion.div> */}
 
           {/* Instagram Grid */}
           <div className="grid grid-cols-3 md:grid-cols-6 gap-2 md:gap-4">
