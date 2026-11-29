@@ -137,7 +137,7 @@
             <h1 className="font-inter text-3xl font-bold lg:text-4xl">
               Create your account
             </h1>
-            <Link href="./login" className="mt-3 text-under-input hover:underline lg:mt-5">
+            <Link href="/login" className="mt-3 text-under-input hover:underline lg:mt-5">
               Already have an account?
             </Link>
           </div>
