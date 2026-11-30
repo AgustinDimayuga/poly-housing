@@ -44,7 +44,7 @@ export default function HeroPage(){
           <motion.div
             initial={{ opacity: 0, y: 50 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 1, delay: 0.3, ease: [0.25, 0.46, 0.45, 0.94] as const }}
+            transition={{ duration: 1, delay: 0.5, ease: [0.25, 0.46, 0.45, 0.94] as const }}
             className="max-w-3xl"
           >
             <motion.p
@@ -61,19 +61,23 @@ export default function HeroPage(){
               <span className="italic font-normal">Housing</span>
             </h1>
             <p className="text-base md:text-lg text-white/80 mb-10 leading-relaxed max-w-lg">
-              Student-friendly homes and quarter-length subleases near Cal Poly,
+              Student-friendly homes and Semester-length subleases near Cal Poly,
               all in one place. Find your next spot in SLO without the stress.
             </p>
-            <div className="flex flex-col sm:flex-row gap-4">
+            <motion.div
+              className="flex flex-col sm:flex-row"
+              transition={{duration:0.5}}
+              whileHover={{scale: 1.01}}
+              >
               <Button
                 variant="primary"
-                className="rounded-none px-10 py-6 text-sm tracking-[0.15em] ml-[2%] mt-[18%] uppercase btn-premium hover:bg-signup-title-green"
+                className= "px-10 py-6 text-sm tracking-[0.15em] ml-[2%] mt-[18%] hover:bg-signup-title-green rounded-xl"
               >
                 <Link href="/signup">
                   Search Now
                 </Link>
               </Button>
-            </div>
+            </motion.div>
           </motion.div>
 
           {/* Scroll indicator */}
@@ -111,7 +115,7 @@ export default function HeroPage(){
           </h2>
           <p className="text-muted-foreground leading-relaxed max-w-2xl mx-auto mb-10">
             Poly Housing is built by Cal Poly students to make the San Luis Obispo
-            housing search simpler. Browse student-friendly homes, find quarter-length
+            housing search simpler. Browse student-friendly homes, find Semester-length
             subleases, and connect directly with owners, realtors, and other students,
             all in one place, so you can spend less time scrolling listings and more
             time enjoying SLO.
@@ -160,7 +164,7 @@ export default function HeroPage(){
                 initial={{ opacity: 0, scale: 0.95 }}
                 whileInView={{ opacity: 1, scale: 1 }}
                 viewport={{ once: true }}
-                transition={{ duration: 0.5, delay: index * 0.1 }}
+                transition={{ duration: 1, delay: index * 0.1 }}
                 className="relative aspect-square overflow-hidden group cursor-pointer"
               >
                 <img
