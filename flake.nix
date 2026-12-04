@@ -41,6 +41,7 @@
 
                 # psql client for the Docker Postgres
                 postgresql_17
+                supabase-cli
 
                 git
                 jq
