@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useScene } from "../scene";
 import Logo from "./logo";
 
 type NavLink = { label: string; href: string };
@@ -19,6 +20,7 @@ export default function NavShell({
   logoutAction
 }: NavShellProps) {
   const pathname = usePathname();
+  const scene = useScene();
   const [scrolled, setScrolled] = useState(false);
   // the mobile menu stays open only on the page it was opened from
   const [openPath, setOpenPath] = useState<string | null>(null);
@@ -32,10 +34,11 @@ export default function NavShell({
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // the home page starts with a full-bleed photo, so the nav goes light on top of it
-  const overHero = pathname === "/" && !scrolled && !open;
+  // light-on-dark nav over the home hero photo and any section that turns the page dark
+  const onDark =
+    ((pathname === "/" && !scrolled) || scene === "dark") && !open;
 
-  const pill = overHero
+  const pill = onDark
     ? "glass-dark text-white ring-1 ring-white/15"
     : "glass text-ink ring-1 ring-ink/5 shadow-[0_8px_24px_-12px_rgb(18_20_18/0.25)]";
 
@@ -44,16 +47,16 @@ export default function NavShell({
     return [
       "rounded-full px-4 py-2 text-sm transition-colors",
       active
-        ? overHero
+        ? onDark
           ? "bg-white/20"
           : "bg-ink text-white"
-        : overHero
+        : onDark
           ? "hover:bg-white/15"
           : "hover:bg-ink/5"
     ].join(" ");
   };
 
-  const cta = overHero
+  const cta = onDark
     ? "bg-white text-ink hover:bg-white/90"
     : "bg-ink text-white hover:bg-ink-soft";
 
@@ -65,8 +68,8 @@ export default function NavShell({
           aria-label="Poly Housing home"
           className={`flex items-center gap-2.5 rounded-full py-1.5 pr-4 pl-1.5 transition-colors ${pill}`}>
           <Logo
-            className={`size-8 ${overHero ? "text-ink" : "text-white"}`}
-            bgClassName={overHero ? "fill-white" : "fill-ink"}
+            className={`size-8 ${onDark ? "text-ink" : "text-white"}`}
+            bgClassName={onDark ? "fill-white" : "fill-ink"}
           />
           <span className="text-[15px] font-semibold tracking-tight">
             Poly Housing
