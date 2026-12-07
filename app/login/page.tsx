@@ -24,7 +24,7 @@ export default function LoginPage() {
         <p className="mt-5">
           new here?{" "}
           <Link
-            href="./"
+            href="./signup"
             className="text-under-input hover:underline">
             create an account -&gt;
           </Link>

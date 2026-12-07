@@ -22,16 +22,16 @@
           {/* Left: logo + nav */}
           <div className="flex items-center gap-10">
             <Link
-              href="/listings"
+              href="/"
               className="flex shrink-0 items-center gap-3">
-              <Image
+              {/* <Image
                 src="/house.png"
                 alt="PolyHousing Logo"
                 width={40}
                 height={40}
                 className="h-10 w-10"
-              />
-              <span className="whitespace-nowrap text-xl font-bold md:text-3xl">
+              /> */}
+              <span className="whitespace-nowrap text-xl font-bold md:text-3xl italic font-normal">
                 Poly Housing
               </span>
             </Link>

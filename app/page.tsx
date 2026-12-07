@@ -1,252 +1,184 @@
-  'use client'
+"use client"
 
-  import Image from "next/image";
-  import Button from "./components/button";
-  import Textbox from "./components/text";
-  import Bubble_text from "./components/bubble";
-  import Link from "next/link";
-  import React from "react";
-  import type { FormEvent } from "react";
-  import { signup } from "./signup/signup";
-  import DropDown from "./components/dropdown"
+import  Link  from "next/link"
+import { motion, useScroll, useTransform } from "motion/react";
+import { useRef } from "react";
+import Button from "./components/button";
 
-  export default function Home() {
+export default function HeroPage(){
+  const heroRef = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: heroRef,
+    offset: ["start start", "end start"],
+  });
+  const heroImageY = useTransform(scrollYProgress, [0, 1], ["0%", "20%"]);
+  const heroOpacity = useTransform(scrollYProgress, [0, 0.8], [1, 0]);
 
-    // const [userType, setUserType] = React.useState("Student");
-    // const [ifStudent, setifStudent] = React.useState(true)
-    // const [ifMatching, setifMatching] = React.useState(true)
-    // const [ifSuccess, setSuccess] = React.useState(true);
+  // Instagram placeholder images
+  const instagramImages = [
+    "https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?w=400&q=80",
+    "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=400&q=80",
+    "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=400&q=80",
+    "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=400&q=80",
+    "https://images.unsplash.com/photo-1565193566173-7a0ee3dbe261?w=400&q=80",
+    "https://images.unsplash.com/photo-1578500494198-246f612d3b3d?w=400&q=80",
+  ];
 
-    const [gradYear, setGradYear] = React.useState<number | null>(null);
-    const [role, setRole] = React.useState<"STUDENT" | "REALTOR">("STUDENT");
-    const [ifMatching, setifMatching] = React.useState(true);
-    const [error, setError] = React.useState("");
+  return (
+    <div>
+      {/* Hero Section — Full Viewport */}
+      <section ref={heroRef} className="relative h-[105svh] -mt-16 md:-mt-20 overflow-hidden">
+        <motion.div className="absolute inset-0" style={{ y: heroImageY }}>
+          <img
+            src="https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?w=1920&q=80"
+            alt="Curated home lifestyle"
+            className="w-full h-[120%] object-cover animate-ken-burns"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-charcoal/30 via-charcoal/10 to-charcoal/50" />
+        </motion.div>
 
-    async function createUser(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-
-    const password = String(form.get("password"));
-    if (password !== String(form.get("confirmpass"))) {
-      setifMatching(false);
-      return;
-    }
-    setifMatching(true);
-
-    if (password.length < 8 || !/[0-9\W_]/.test(password)) {
-      setError("Password needs 8+ characters and a number or symbol.");
-      return;
-    }
-
-    if (role === "STUDENT" && gradYear === null) {
-      setError("Please select your graduation year.");
-      return;
-    }
-    setError("");
-
-
-    const base = {
-      name: `${form.get("fname")} ${form.get("lname")}`.trim(),
-      email: String(form.get("email")).trim().toLowerCase(),
-      password,
-      role,
-
-    };
-
-  //   {
-  //   "name": "string",
-  //   "email": "string",
-  //   "password": "string",
-  //   "role": "STUDENT",
-  //   "grad_year": 0,
-  //   "campus_id": 0
-  // }
-
-
-    const payload =
-      role === "STUDENT"
-        ? { ...base,   grad_year : gradYear , campus_id: 1 }
-        : {
-            ...base,  license_num : "12345", license_state: "CA"
-
-          };
-
-    const result = await signup(payload);
-    if (result?.error) setError(result.error);
-  }
-
-    return (
-      <div className="grid min-h-screen grid-cols-1 bg-poly-green-light lg:grid-cols-2">
-        {/* Left side: marketing */}
-        <div className="flex min-w-0 flex-col gap-10 px-6 pt-8 lg:pl-15 lg:pr-0 lg:pt-10">
-
-          <div className="flex flex-col items-start gap-6 lg:gap-10">
-            <Bubble_text variant="Message">
-              Built Around Student Life
-            </Bubble_text>
-
-            <h1 className="font-inter text-3xl font-semibold text-signup-title-green lg:text-4xl">
-              Your off-campus search, all in one place.
+        <motion.div
+          className="relative container-full -mt-[1%] flex flex-col justify-end pb-20 ml-25 md:pb-28 pt-16 md:pt-20"
+          style={{ opacity: heroOpacity }}
+        >
+          <motion.div
+            initial={{ opacity: 0, y: 50 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 1, delay: 0.5, ease: [0.25, 0.46, 0.45, 0.94] as const }}
+            className="max-w-3xl"
+          >
+            <motion.p
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.8, delay: 0.6 }}
+              className="text-[11px] font-semibold tracking-[0.3em] uppercase text-white/70 mb-6"
+            >
+              Curated for Easy Living Search
+            </motion.p>
+            <h1 className="font-serif text-5xl md:text-7xl lg:text-8xl xl:text-9xl text-white mb-8 leading-[0.9] tracking-tight">
+              Poly
+              <br />
+              <span className="italic font-normal">Housing</span>
             </h1>
-
-            <p className="max-w-md text-under-input">
-              Student-friendly homes, quarter-length subleases and
-              the details you need before signing
+            <p className="text-base md:text-lg text-white/80 mb-10 leading-relaxed max-w-lg">
+              Student-friendly homes and Semester-length subleases near Cal Poly,
+              all in one place. Find your next spot in SLO without the stress.
             </p>
+            <motion.div
+              className="flex flex-col sm:flex-row"
+              transition={{duration:0.5}}
+              whileHover={{scale: 1.01}}
+              >
+              <Button
+                variant="primary"
+                className= "px-10 py-6 text-sm tracking-[0.15em] ml-[2%] mt-[18%] hover:bg-signup-title-green rounded-xl"
+              >
+                <Link href="/signup">
+                  Search Now
+                </Link>
+              </Button>
+            </motion.div>
+          </motion.div>
 
-            <div className="relative aspect-[3/2] w-full max-w-[600px]">
-              <Image
-                src="/polyhouse-signup.jpg"
-                alt="Picture of House"
-                fill
-                sizes="(min-width: 1024px) 600px, 100vw"
-                className="rounded-2xl object-cover"
-              />
-            </div>
-          </div>
+          {/* Scroll indicator */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 1.5 }}
+            className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2"
+          >
+            <span className="text-[10px] tracking-[0.3em] uppercase text-white/50">Scroll</span>
+            <motion.div
+              animate={{ y: [0, 8, 0] }}
+              transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+            >
+            </motion.div>
+          </motion.div>
+        </motion.div>
+      </section>
 
-          <div className="flex flex-col gap-1">
-
-            <h2 className="font-bold text-signup-title-green">
-              Keep your shortlist together
-            </h2>
-            <h2 className="mb-2 text-under-input">
-              Save homes and notes for your roommate group
-            </h2>
-            <h2 className="font-bold text-signup-title-green">
-              Connect with the right person
-            </h2>
-            <h2 className="mb-2 text-under-input">
-              Reach owners, realtors and students directly
-            </h2>
-            <h2 className="font-bold text-signup-title-green">
-              Plan for your move-in
-            </h2>
-            <h2 className="text-under-input">
-              Search by dates, not just immediate vacancies
-            </h2>
-          </div>
-
+      {/* About Us Section */}
+      <section className="py-24 md:py-32 bg-linen">
+        <div className="container-narrow text-center">
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-100px" }}
+            transition={{ duration: 0.8, ease: [0.25, 0.46, 0.45, 0.94] as const }}
+          >
+          <p className="text-[11px] font-semibold tracking-[0.3em] uppercase text-primary mb-6">
+            About Poly Housing
+          </p>
+          <h2 className="font-serif text-3xl md:text-4xl lg:text-5xl text-foreground leading-[1.3] mb-8">
+            Finding a place near campus shouldn't feel like a{" "}
+            <span className="italic">second major</span>.
+          </h2>
+          <p className="text-muted-foreground leading-relaxed max-w-2xl mx-auto mb-10">
+            Poly Housing is built by Cal Poly students to make the San Luis Obispo
+            housing search simpler. Browse student-friendly homes, find Semester-length
+            subleases, and connect directly with owners, realtors, and other students,
+            all in one place, so you can spend less time scrolling listings and more
+            time enjoying SLO.
+          </p>
+            {/* <Button
+                variant="primary"
+              className="rounded-none px-10 py-6 text-sm tracking-[0.15em] uppercase"
+            >
+              <Link href="/">
+                Read Our Story
+              </Link>
+            </Button> */}
+          </motion.div>
         </div>
+      </section>
 
-        {/* Right side: signup form */}
-        <form className="flex min-w-0 flex-col gap-5 px-6 py-10 lg:pl-0 lg:pr-20 lg:pt-20" onSubmit={createUser}>
-
-        {/* <div className="flex min-w-0 flex-col gap-5 px-6 py-10 lg:pl-0 lg:pr-20 lg:pt-20"> */}
-          <div>
-            <h1 className="font-inter text-3xl font-bold lg:text-4xl">
-              Create your account
-            </h1>
-            <Link href="./login" className="mt-3 text-under-input hover:underline lg:mt-5">
-              Already have an account?
-            </Link>
-          </div>
-
-          <p className="font-inter">Im here as a...</p>
-
-          <div className="flex flex-col gap-3 sm:flex-row sm:gap-10">
-
-            <Button
-              type="button"
-              variant={role === "STUDENT" ? "primary" : "white"}
-              aria-label="Student"
-              className="h-10 w-full"
-              onClick={() => setRole("STUDENT")}>
-              Student
-            </Button>
-
-            <Button
-              type="button"
-              variant={role === "REALTOR" ? "primary" : "white"}
-              aria-label="Owner/Realtor"
-              className="h-10 w-full"
-              onClick={() => setRole("REALTOR")}>
-              Owner/Realtor
-            </Button>
-
-          </div>
-
-          <div className="flex flex-col gap-5 sm:flex-row">
-            <Textbox placeholder="Enter your first name" name="fname" required>
-              First Name
-            </Textbox>
-
-            <Textbox placeholder="Enter your last name" name="lname" required>
-              Last Name
-            </Textbox>
-          </div>
-
-          <Textbox
-            placeholder="Please enter your email"
-            type="email"
-            name="email"
-            required>
-            Email
-          </Textbox>
-
-          <Textbox
-            placeholder="Please enter your password"
-            type="password"
-            name="password"
-            required>
-            Password
-          </Textbox>
-
-          <div className="flex flex-col gap-3">
-            <Textbox
-              placeholder="Confirm password"
-              className={!ifMatching ? "border-red-500" : ""}
-              type="password"
-              name="confirmpass"
-              required>
-              Confirm Password
-            </Textbox>
-            {!ifMatching && <p className="text-red-500 text-sm">Passwords must match</p>}
-            <p className="text-sm text-under-input">
-              At least 8 characters with a number or symbol
+      {/* Follow Us / Instagram Section */}
+      <section className="py-20 md:py-28">
+        <div className="container-full">
+          {/* <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.6 }}
+            className="text-center mb-12"
+          >
+            <p className="text-[11px] font-semibold tracking-[0.3em] uppercase text-primary mb-3">
+              Follow Us
             </p>
-          </div>
+            <h2 className="font-serif text-3xl md:text-4xl text-foreground mb-4">
+              @
+            </h2>
+            <p className="text-muted-foreground max-w-md mx-auto">
+              Join our community and get inspired by curated spaces and behind-the-scenes moments.
+            </p>
+          </motion.div> */}
 
-          <div className="flex flex-row justify-between">
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  className="h-4 w-4 accent-green-800"
-                  name="wantupdates"
+          {/* Instagram Grid */}
+          <div className="grid grid-cols-3 md:grid-cols-6 gap-2 md:gap-4">
+            {instagramImages.map((image, index) => (
+              <motion.a
+                key={index}
+                href="https://instagram.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                initial={{ opacity: 0, scale: 0.95 }}
+                whileInView={{ opacity: 1, scale: 1 }}
+                viewport={{ once: true }}
+                transition={{ duration: 1, delay: index * 0.1 }}
+                className="relative aspect-square overflow-hidden group cursor-pointer"
+              >
+                <img
+                  src={image}
+                  alt="Instagram post"
+                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
                 />
-                <span className="text-sm">
-                  {/* {role === "REALTOR" && (
-                    <>
-                      <Textbox placeholder="License number" name="license_num" required>
-                        License number
-                      </Textbox>
-                      <Textbox placeholder="e.g. CA" name="license_state" maxLength={2} required>
-                        License state
-                      </Textbox>
-                      <Textbox placeholder="Optional" name="office_location">
-                        Office location
-                      </Textbox>
-                    </>
-                  )} */}
-                  Send me housing updates by email (optional)
-                </span>
-              </label>
-
-            <DropDown value={gradYear} onChange={setGradYear} />
-
+                <div className="absolute inset-0 bg-charcoal/0 group-hover:bg-charcoal/40 transition-colors duration-300 flex items-center justify-center">
+                </div>
+              </motion.a>
+            ))}
           </div>
-
-          <Button
-            variant="primary"
-            aria-label="Create Account"
-            className="mt-4 h-10 w-full lg:mt-10"
-            type="submit">
-            Create Account
-          </Button>
-          {error && <p role="alert" className="text-red-500 text-sm"> {error}  </p>}
-
-
-        </form>
-      </div>
-    );
-  }
+        </div>
+      </section>
+    </div>
+  );
+};
