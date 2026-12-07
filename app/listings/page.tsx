@@ -60,7 +60,7 @@ export default async function BrowseListingsPage({searchParams,} : { searchParam
 
   return (
     <div className="flex min-h-screen flex-col">
-      <main className="shell pt-10 pb-24 md:pt-16">
+      <main className="shell max-w-[1520px] pt-10 pb-24 md:pt-16">
 
         {/* title part of the page (with search bar) */}
         <section aria-labelledby="browse-title">
@@ -88,7 +88,7 @@ export default async function BrowseListingsPage({searchParams,} : { searchParam
          {/* end of the title and search bar */}
 
 
-        <div className="mt-8 grid items-start gap-8 lg:grid-cols-[300px_minmax(0,1fr)]">
+        <div className="mt-8 grid items-start gap-8 lg:grid-cols-[280px_minmax(0,1fr)]">
           <Preferences current={{
             maxPrice: sp.max_price ?? "",
             bedrooms: sp.bedrooms ?? "",

@@ -23,7 +23,7 @@ export default function ListingCard({listing}: {listing: Listing}) {
   const title = `${listing.bedroom} bed ${listing.type}`;
   const photo = placeholderPhotos[listing.id % placeholderPhotos.length];
   return (
-    <article className="group surface relative flex flex-col overflow-hidden p-2 transition-transform duration-300 hover:-translate-y-1">
+    <article className="group surface relative flex flex-col overflow-hidden p-2 transition-transform duration-300 ">
       <div className="relative aspect-[4/3] overflow-hidden rounded-[1.25rem] bg-sand">
         <Image
           src={photo}
