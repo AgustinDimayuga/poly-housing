@@ -1,4 +1,14 @@
+"use client";
+
 import Image from "next/image";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent
+} from "react";
+import { formatDate, formatPrice } from "../../listings/format";
+import Bubble from "../bubble";
 import Button from "../button";
 import Textarea from "../textarea";
 import {
@@ -9,92 +19,186 @@ import {
   SelectField
 } from "./form-fields";
 
-const values: Record<string, string> = {
-  title: "Cedar House",
-  propertyType: "House",
-  address: "1248 Cedar St",
-  city: "San Luis Obispo",
-  state: "California",
-  zip: "93405",
-  bedrooms: "3",
-  bathrooms: "2",
-  area: "1,420 sq ft",
-  description:
-    "A bright, single-story home in Anholm with a shared living room, sunny backyard and room for a dining table. Student roommates and co-signers are welcome.",
-  laundry: "yes",
-  dishwasher: "yes",
-  bikeStorage: "yes",
-  backyard: "yes",
-  parking: "yes",
-  pets: "no",
-  students: "yes",
-  available: "2027-09-01",
-  leaseLength: "12 months",
-  leaseEnd: "2028-08-31",
-  residents: "3",
-  cosigners: "yes",
-  flexible: "no",
-  requirements:
-    "Each applicant completes an application. Co-signers are welcome. Ask about a tour before submitting an application.",
-  rent: "3600",
-  deposit: "3600",
-  applicationFee: "35",
-  water: "yes",
-  trash: "yes",
-  parkingIncluded: "yes",
-  electricity: "no",
-  gas: "no",
-  internet: "no",
-  electricityEstimate: "$100–$160",
-  internetEstimate: "$50–$70",
-  insurance: "Renter’s insurance · provider varies",
-  recurring: "$0",
-  costNotes:
-    "Utility estimates are for the entire home. Electricity and gas are billed by usage. Residents arrange their own internet and renter’s insurance.",
-  role: "Property owner",
-  contactName: "Emma Kim",
-  business: "Cedar Rentals",
-  phone: "(805) 555-0142",
-  email: "emma@cedarrentals.example",
-  contactMethod: "PolyHousing message",
-  applicationDestination: "Request application by message",
-  showContact: "yes",
-  authorized: "yes",
-  guidelines: "yes"
-};
-
-type Photo = { src: string; alt: string };
-const photos: Photo[] = [
-  { src: "/posting/cedar-house.jpg", alt: "House exterior" },
-  {
-    src: "/posting/living-room.jpg",
-    alt: "Bright shared living room"
-  },
-  {
-    src: "/posting/kitchen.jpg",
-    alt: "Kitchen and dining space"
-  }
-];
 const textareaClass = "min-h-28";
-
-function field(key: string) {
-  return { id: key, name: key, defaultValue: values[key] };
-}
-
-function checkbox(key: string) {
-  return { name: key, defaultChecked: values[key] === "yes" };
-}
-
-const checklist = [
-  "Property details complete",
-  "3 photos added",
-  "Student applicants welcome",
-  "Full move-in date set",
-  "Utilities & fees disclosed",
-  "Contact details added"
+const amenities = [
+  ["laundry", "In-unit laundry"],
+  ["dishwasher", "Dishwasher"],
+  ["bikeStorage", "Bike storage"],
+  ["backyard", "Private backyard"],
+  ["parking", "Parking"],
+  ["pets", "Pets allowed"]
 ];
+const rentInclusions = [
+  ["water", "Water & sewer"],
+  ["trash", "Trash"],
+  ["parkingIncluded", "Parking"],
+  ["electricity", "Electricity"],
+  ["gas", "Gas"],
+  ["internet", "Internet"]
+];
+
+type Photo = { src: string; name: string };
 
 export default function CreatePostingForm() {
+  const [values, setValues] = useState<Record<string, string>>(
+    {}
+  );
+  const [photos, setPhotos] = useState<Photo[]>([]);
+  const [photoError, setPhotoError] = useState("");
+  const photoUrls = useRef(new Set<string>());
+
+  useEffect(() => {
+    const urls = photoUrls.current;
+    return () => {
+      urls.forEach((url) => URL.revokeObjectURL(url));
+      urls.clear();
+    };
+  }, []);
+
+  function updateField(
+    event: ChangeEvent<
+      HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+    >
+  ) {
+    const input = event.currentTarget;
+    let value = input.value;
+    if (
+      input instanceof HTMLInputElement &&
+      input.type === "checkbox"
+    ) {
+      value = input.checked ? "yes" : "";
+    }
+    setValues((current) => ({
+      ...current,
+      [input.name]: value
+    }));
+  }
+
+  function field(name: string) {
+    return {
+      id: name,
+      name,
+      value: values[name] ?? "",
+      onChange: updateField
+    };
+  }
+
+  function checkbox(name: string) {
+    return {
+      name,
+      value: "yes",
+      checked: isChecked(name),
+      onChange: updateField
+    };
+  }
+
+  function isChecked(name: string) {
+    return values[name] === "yes";
+  }
+
+  function addPhotos(files: FileList) {
+    const added = Array.from(files)
+      .filter(
+        (file) =>
+          ["image/jpeg", "image/png"].includes(file.type) &&
+          file.size <= 10 * 1024 * 1024
+      )
+      .map((file) => {
+        const src = URL.createObjectURL(file);
+        photoUrls.current.add(src);
+        return { src, name: file.name };
+      });
+
+    setPhotoError(
+      added.length === files.length
+        ? ""
+        : "Choose JPG or PNG photos up to 10 MB each."
+    );
+    setPhotos((current) => [...current, ...added]);
+  }
+
+  function removePhoto(src: string) {
+    URL.revokeObjectURL(src);
+    photoUrls.current.delete(src);
+    setPhotos((current) =>
+      current.filter((photo) => photo.src !== src)
+    );
+  }
+
+  const title = values.title?.trim() || "Untitled listing";
+  const rent = values.rent
+    ? formatPrice(Number(values.rent))
+    : "";
+  const address = [
+    values.address,
+    values.city,
+    [values.state, values.zip].filter(Boolean).join(" ")
+  ]
+    .map((part) => part?.trim())
+    .filter(Boolean)
+    .join(", ");
+  const propertyDetails = [
+    values.propertyType,
+    values.bedrooms === "0"
+      ? "Studio"
+      : values.bedrooms &&
+        `${values.bedrooms} ${values.bedrooms === "1" ? "bed" : "beds"}`,
+    values.bathrooms &&
+      `${values.bathrooms} ${values.bathrooms === "1" ? "bath" : "baths"}`,
+    values.area?.trim()
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const included = rentInclusions
+    .filter(([key]) => isChecked(key))
+    .map(([, label]) => label);
+  const selectedAmenities = amenities
+    .filter(([key]) => isChecked(key))
+    .map(([, label]) => label);
+  const publicContact = [values.email, values.phone]
+    .filter(Boolean)
+    .join(" · ");
+  const checklist = [
+    {
+      label: "Required property details entered",
+      complete: [
+        "title",
+        "propertyType",
+        "address",
+        "city",
+        "state",
+        "zip",
+        "bedrooms",
+        "bathrooms",
+        "description"
+      ].every((key) => values[key]?.trim())
+    },
+    {
+      label: "At least 3 photos added",
+      complete: photos.length >= 3
+    },
+    {
+      label: "Student applicants welcome",
+      complete: isChecked("students")
+    },
+    {
+      label: "Full move-in date set",
+      complete: Boolean(values.available)
+    },
+    {
+      label: "Rent and deposit entered",
+      complete: Boolean(values.rent && values.deposit)
+    },
+    {
+      label: "Contact details entered",
+      complete: Boolean(
+        values.contactName?.trim() &&
+        values.phone?.trim() &&
+        values.email?.trim()
+      )
+    }
+  ];
+
   function listingPreview() {
     return (
       <>
@@ -102,8 +206,9 @@ export default function CreatePostingForm() {
           <div className="relative mb-5 aspect-[4/3] overflow-hidden rounded-[1.25rem]">
             <Image
               src={photos[0].src}
-              alt={photos[0].alt}
+              alt={photos[0].name}
               fill
+              unoptimized
               sizes="(max-width: 1024px) 90vw, 280px"
               className="object-cover"
             />
@@ -113,39 +218,83 @@ export default function CreatePostingForm() {
             Add a cover photo
           </div>
         )}
-        {values.students === "yes" && (
+        {isChecked("students") && (
           <span className="rounded-full bg-sand px-3 py-1 text-[11px] font-medium">
             Student applicants welcome
           </span>
         )}
-        <p className="mt-4 text-3xl font-medium tracking-tight">
-          $3,600{" "}
-          <span className="text-base font-normal text-muted">/ month</span>
-        </p>
-        <h3 className="mt-2 text-base font-medium">
-          {values.title || "Your property name"}
-        </h3>
-        <p className="mt-1 text-sm text-muted">
-          {values.address} · {values.city}
-        </p>
-        <p className="mt-1 text-sm">
-          {values.bedrooms} beds · {values.bathrooms} baths ·{" "}
-          {values.area}
-        </p>
+        {rent && (
+          <p className="mt-4 text-3xl font-medium tracking-tight">
+            {rent}{" "}
+            <span className="text-base font-normal text-muted">
+              / month
+            </span>
+          </p>
+        )}
+        <h3 className="mt-2 text-base font-medium">{title}</h3>
+        {address && (
+          <p className="mt-1 text-sm text-muted">{address}</p>
+        )}
+        {propertyDetails && (
+          <p className="mt-1 text-sm">{propertyDetails}</p>
+        )}
+        {values.description?.trim() && (
+          <p className="mt-3 line-clamp-3 whitespace-pre-line text-sm text-muted">
+            {values.description}
+          </p>
+        )}
         <div className="mt-5 space-y-2 border-t border-line pt-5 text-sm text-muted">
           <p className="font-medium text-ink">
-            Available September 1, 2027
+            {values.available
+              ? `Available ${formatDate(values.available)}`
+              : "Add a move-in date"}
           </p>
-          <p>
-            Water, sewer & trash{" "}
-            {values.water === "yes" && values.trash === "yes"
-              ? "included"
-              : "billed separately"}
-          </p>
-          <p>
-            3 rent inclusions ·{" "}
-            {values.leaseLength.toLowerCase()} lease
-          </p>
+          {values.leaseLength && (
+            <p>Lease term · {values.leaseLength}</p>
+          )}
+          {included.length > 0 && (
+            <div className="space-y-1.5">
+              <h4 className="font-medium text-ink">
+                Included in rent
+              </h4>
+              <div className="flex flex-wrap gap-1.5">
+                {included.map((label) => (
+                  <Bubble key={label} variant="Message">
+                    {label}
+                  </Bubble>
+                ))}
+              </div>
+            </div>
+          )}
+          {selectedAmenities.length > 0 && (
+            <div className="space-y-1.5">
+              <h4 className="font-medium text-ink">Amenities</h4>
+              <div className="flex flex-wrap gap-1.5">
+                {selectedAmenities.map((label) => (
+                  <Bubble key={label} variant="Message">
+                    {label}
+                  </Bubble>
+                ))}
+              </div>
+            </div>
+          )}
+          {values.deposit && (
+            <p>
+              Security deposit ·{" "}
+              {formatPrice(Number(values.deposit))}
+            </p>
+          )}
+          {values.applicationFee && (
+            <p>
+              Application fee ·{" "}
+              {formatPrice(Number(values.applicationFee))}
+            </p>
+          )}
+          {isChecked("showContact") && publicContact && (
+            <p className="wrap-anywhere">
+              Contact · {publicContact}
+            </p>
+          )}
         </div>
       </>
     );
@@ -160,14 +309,16 @@ export default function CreatePostingForm() {
           </p>
           <h1 className="text-[clamp(2.5rem,5.5vw,4.5rem)] leading-[1] font-medium tracking-[-0.035em]">
             Make room for{" "}
-            <span className="font-serif font-normal italic">students.</span>
+            <span className="font-serif font-normal italic">
+              students.
+            </span>
           </h1>
           <p className="mt-4 max-w-xl text-lg leading-relaxed text-muted">
             Share the home, the timing and the full cost. All
             PolyHousing listings must accept student applicants.
           </p>
         </div>
-        <Button variant="white">
+        <Button variant="white" >
           <Icon name="save" /> Save draft
         </Button>
       </div>
@@ -178,21 +329,20 @@ export default function CreatePostingForm() {
             Draft
           </span>
           <span>
-            {values.title || "Untitled listing"} · Your listing
-            is not published yet.
+            {title} · Your listing is not published yet.
           </span>
         </div>
-        <span className="text-muted">
-          Last saved: just now
-        </span>
       </div>
 
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="min-w-0 space-y-6">
+        <form
+          className="min-w-0 space-y-6"
+          onSubmit={(event) => event.preventDefault()}>
           <Section title="Property details">
             <div className="grid gap-5 sm:grid-cols-2">
               <Field
                 label="Listing title *"
+                placeholder="2-3 Word Description ( Ex: Slo House)"
                 {...field("title")}
                 required
               />
@@ -203,8 +353,6 @@ export default function CreatePostingForm() {
                 {[
                   "House",
                   "Apartment",
-                  "Condo",
-                  "Townhouse",
                   "Private room"
                 ].map((item) => (
                   <option key={item}>{item}</option>
@@ -213,6 +361,7 @@ export default function CreatePostingForm() {
             </div>
             <Field
               label="Street address *"
+              placeholder="House Address"
               {...field("address")}
               autoComplete="street-address"
               required
@@ -220,6 +369,7 @@ export default function CreatePostingForm() {
             <div className="grid gap-5 sm:grid-cols-3">
               <Field
                 label="City *"
+                placeholder="City"
                 {...field("city")}
                 autoComplete="address-level2"
                 required
@@ -227,12 +377,14 @@ export default function CreatePostingForm() {
               <Field
                 label="State *"
                 {...field("state")}
+                placeholder="State"
                 autoComplete="address-level1"
                 required
               />
               <Field
                 label="ZIP code *"
                 {...field("zip")}
+                placeholder="Zip"
                 autoComplete="postal-code"
                 pattern="[0-9]{5}(-[0-9]{4})?"
                 required
@@ -240,6 +392,7 @@ export default function CreatePostingForm() {
               <Field
                 label="Bedrooms *"
                 {...field("bedrooms")}
+                placeholder="# of Bedrooms"
                 type="number"
                 min="0"
                 required
@@ -247,28 +400,23 @@ export default function CreatePostingForm() {
               <Field
                 label="Bathrooms *"
                 {...field("bathrooms")}
+                placeholder="# of Bathrooms"
                 type="number"
                 min="0"
                 step="0.5"
                 required
               />
-              <Field label="Floor area" {...field("area")} />
+              <Field placeholder="Square Feet" label="Floor area" {...field("area")} />
             </div>
             <Textarea
               {...field("description")}
+              placeholder="Any other important information you would like to Add."
               required
               className={textareaClass}>
               Describe the home *
             </Textarea>
             <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
-              {[
-                ["laundry", "In-unit laundry"],
-                ["dishwasher", "Dishwasher"],
-                ["bikeStorage", "Bike storage"],
-                ["backyard", "Private backyard"],
-                ["parking", "Parking · 2 spaces"],
-                ["pets", "Pets allowed"]
-              ].map(([key, label]) => (
+              {amenities.map(([key, label]) => (
                 <Checkbox key={key} {...checkbox(key)}>
                   {label}
                 </Checkbox>
@@ -281,27 +429,43 @@ export default function CreatePostingForm() {
               Show bedrooms, shared spaces and the exterior. Add
               at least 3 clear photos.
             </p>
-            <div className="grid grid-cols-3 gap-3">
-              {photos.map((photo, index) => (
-                <div
-                  key={`${photo.src}-${index}`}
-                  className="group relative aspect-[4/3] overflow-hidden rounded-[1.25rem] bg-sand">
-                  <Image
-                    src={photo.src}
-                    alt={photo.alt}
-                    fill
-                    sizes="(max-width: 640px) 28vw, 250px"
-                    className="object-cover"
-                  />
-                  {index === 0 && (
-                    <span className="glass absolute bottom-2 left-2 rounded-full px-2.5 py-0.5 text-[11px] font-medium">
-                      Cover
-                    </span>
-                  )}
-                </div>
-              ))}
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-4 rounded-[1.25rem] border-2 border-dashed border-line p-5">
+            {photos.length > 0 && (
+              <div className="grid grid-cols-3 gap-3">
+                {photos.map((photo, index) => (
+                  <div
+                    key={photo.src}
+                    className="group relative aspect-[4/3] overflow-hidden rounded-[1.25rem] bg-sand">
+                    <Image
+                      src={photo.src}
+                      alt={photo.name}
+                      fill
+                      unoptimized
+                      sizes="(max-width: 640px) 28vw, 250px"
+                      className="object-cover"
+                    />
+                    {index === 0 && (
+                      <span className="glass absolute bottom-2 left-2 rounded-full px-2.5 py-0.5 text-[11px] font-medium">
+                        Cover
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      aria-label={`Remove ${photo.name}`}
+                      onClick={() => removePhoto(photo.src)}
+                      className="glass absolute top-2 right-2 grid size-7 place-items-center rounded-full">
+                      <span aria-hidden="true">×</span>
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+            <div
+              onDragOver={(event) => event.preventDefault()}
+              onDrop={(event) => {
+                event.preventDefault();
+                addPhotos(event.dataTransfer.files);
+              }}
+              className="flex flex-wrap items-center justify-between gap-4 rounded-[1.25rem] border-2 border-dashed border-line p-5">
               <p className="flex items-center gap-3 text-sm text-muted">
                 <Icon
                   name="upload"
@@ -310,14 +474,35 @@ export default function CreatePostingForm() {
                 Drag photos here or choose files · JPG or PNG,
                 up to 10 MB each
               </p>
-              <Button variant="white">
+              <input
+                id="posting-photos"
+                type="file"
+                accept="image/jpeg,image/png"
+                multiple
+                className="peer sr-only"
+                onChange={(event) => {
+                  if (event.currentTarget.files)
+                    addPhotos(event.currentTarget.files);
+                  event.currentTarget.value = "";
+                }}
+              />
+              <label
+                htmlFor="posting-photos"
+                className="inline-flex h-11 cursor-pointer items-center rounded-full bg-white px-5 text-sm font-medium ring-1 ring-line ring-inset hover:bg-sand peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2">
                 Add photos
-              </Button>
+              </label>
             </div>
-            <p className="text-xs text-muted">
-              First photo selected as cover · {photos.length}{" "}
-              photos added
-            </p>
+            {photoError && (
+              <p role="alert" className="text-sm text-ink">
+                {photoError}
+              </p>
+            )}
+            {photos.length > 0 && (
+              <p className="text-xs text-muted">
+                First photo shown as cover · {photos.length}{" "}
+                {photos.length === 1 ? "photo" : "photos"} added
+              </p>
+            )}
           </Section>
 
           <Section title="Student eligibility & availability">
@@ -340,7 +525,8 @@ export default function CreatePostingForm() {
               />
               <SelectField
                 label="Lease length *"
-                {...field("leaseLength")}>
+                {...field("leaseLength")}
+                required>
                 {[
                   "12 months",
                   "9 months",
@@ -358,6 +544,7 @@ export default function CreatePostingForm() {
               />
               <Field
                 label="Maximum residents *"
+                placeholder="Max Occupants"
                 {...field("residents")}
                 type="number"
                 min="1"
@@ -374,7 +561,8 @@ export default function CreatePostingForm() {
             </div>
             <Textarea
               {...field("requirements")}
-              className={textareaClass}>
+              className={textareaClass}
+              placeholder="Other Lease Requirements">
               Application & lease requirements
             </Textarea>
           </Section>
@@ -382,21 +570,24 @@ export default function CreatePostingForm() {
           <Section title="Rent, utilities & extra expenses">
             <div className="grid gap-5 sm:grid-cols-3">
               <Field
-                label="Monthly rent · entire home *"
+                label="Monthly Rent · Entire Home *"
+                placeholder="$"
                 {...field("rent")}
                 type="number"
                 min="0"
                 required
               />
               <Field
-                label="Refundable security deposit *"
+                label="Refundable Security Deposit *"
+                placeholder="$"
                 {...field("deposit")}
                 type="number"
                 min="0"
                 required
               />
               <Field
-                label="Application fee · per person"
+                label="Application fee · Per Person"
+                placeholder="$"
                 {...field("applicationFee")}
                 type="number"
                 min="0"
@@ -411,14 +602,7 @@ export default function CreatePostingForm() {
                 estimates for items paid separately.
               </p>
               <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
-                {[
-                  ["water", "Water & sewer"],
-                  ["trash", "Trash"],
-                  ["parkingIncluded", "Parking"],
-                  ["electricity", "Electricity"],
-                  ["gas", "Gas"],
-                  ["internet", "Internet"]
-                ].map(([key, label]) => (
+                {rentInclusions.map(([key, label]) => (
                   <Checkbox key={key} {...checkbox(key)}>
                     {label}
                   </Checkbox>
@@ -448,17 +632,15 @@ export default function CreatePostingForm() {
               className={textareaClass}>
               Cost notes for students
             </Textarea>
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[1.25rem] bg-forest px-6 py-5 text-white">
-              <span className="eyebrow text-white/60">Estimated monthly total</span>
-              <span className="text-xl font-medium tracking-tight">$3,750–$3,830 + insurance</span>
-            </div>
           </Section>
 
           <Section title="Contact & application details">
             <div className="grid gap-5 sm:grid-cols-2">
               <SelectField
                 label="Your role *"
-                {...field("role")}>
+                {...field("role")}
+                className="pr-2"
+                required>
                 {[
                   "Property owner",
                   "Property manager",
@@ -542,21 +724,24 @@ export default function CreatePostingForm() {
                 * Required field
               </p>
               <div className="flex gap-3">
-                <Button variant="white">
+                <a
+                  href="#posting-preview"
+                  className="inline-flex h-11 items-center rounded-full bg-white px-5 text-sm font-medium ring-1 ring-line ring-inset hover:bg-sand">
                   Preview listing
-                </Button>
-                <Button
-                  type="button"
-                 >
+                </a>
+                <Button >
                   <Icon name="arrow" /> Publish listing
                 </Button>
               </div>
             </div>
           </section>
-        </div>
+        </form>
 
         <aside className="space-y-5 lg:sticky lg:top-24">
-          <section className="surface p-6">
+          <section
+            id="posting-preview"
+            tabIndex={-1}
+            className="surface scroll-mt-24 p-6">
             <h2 className="mb-5 text-xl font-medium tracking-tight">
               Your listing preview
             </h2>
@@ -567,12 +752,18 @@ export default function CreatePostingForm() {
               Before you publish
             </h2>
             <ul className="space-y-4">
-              {checklist.map((label) => (
+              {checklist.map(({ label, complete }) => (
                 <li
                   key={label}
                   className="flex items-center gap-3 text-sm">
-                  <span className="grid size-5 place-items-center rounded-full bg-brand text-white">
-                    <Icon name="check" className="size-3" />
+                  <span
+                    className={`grid size-5 shrink-0 place-items-center rounded-full ${complete ? "bg-brand text-white" : "ring-1 ring-line ring-inset"}`}>
+                    {complete && (
+                      <Icon name="check" className="size-3" />
+                    )}
+                  </span>
+                  <span className="sr-only">
+                    {complete ? "Complete: " : "Pending: "}
                   </span>
                   {label}
                 </li>
@@ -580,10 +771,7 @@ export default function CreatePostingForm() {
             </ul>
           </section>
           <section className="space-y-3 rounded-[1.75rem] bg-forest p-6 text-white">
-            <Icon
-              name="bulb"
-              className="size-6 text-accent"
-            />
+            <Icon name="bulb" className="size-6 text-accent" />
             <h2 className="text-base font-medium">
               Be specific about timing.
             </h2>

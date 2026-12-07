@@ -26,7 +26,7 @@ export default function ListingCard({listing}: {listing: Listing}) {
     <article className="group surface relative flex flex-col overflow-hidden p-2 transition-transform duration-300 ">
       <div className="relative aspect-[4/3] overflow-hidden rounded-[1.25rem] bg-sand">
         <Image
-          src={photo}
+          src={phFoto}
           alt=""
           fill
           unoptimized

@@ -36,6 +36,7 @@ export function Field({
 export function SelectField({
   label,
   children,
+  className = "",
   ...props
 }: SelectHTMLAttributes<HTMLSelectElement> & {
   label: string;
@@ -45,7 +46,8 @@ export function SelectField({
       {label}
       <select
         {...props}
-        className="h-12 w-full rounded-2xl border border-line bg-white px-4 text-sm font-normal outline-none transition-[border-color,box-shadow] focus:border-ink focus:ring-4 focus:ring-ink/5">
+        className={`h-12 w-full rounded-2xl border border-line bg-white px-4 text-sm font-normal outline-none transition-[border-color,box-shadow] focus:border-ink focus:ring-4 focus:ring-ink/5 ${className}`}>
+        <option value="">Select an option</option>
         {children}
       </select>
     </label>
