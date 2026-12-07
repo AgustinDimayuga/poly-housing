@@ -1,5 +1,5 @@
 import { useState } from "react"
-import Button from "./button";
+import Icon from "./browse-listings/icon-glyph";
 
 type DropdownProps = {
     value: number | null;
@@ -21,42 +21,44 @@ export default function Dropdown({ value, onChange }: DropdownProps) {
     };
 
     return (
-        <div className="flex justify-center">
-            <div className="relative inline-block text-left w-48">
-                {/* Dropdown button */}
-                <Button
-                    type="button"
-                    variant="primary"
-                    className="inline-flex justify-center w-full"
-                    onClick={toggleDropdown}
-                >
-                    {value ?? "Select Year"}
-                </Button>
+        <div className="relative w-full sm:w-52">
+            {/* Dropdown button */}
+            <button
+                type="button"
+                aria-haspopup="listbox"
+                aria-expanded={isOpen}
+                onClick={toggleDropdown}
+                className="flex h-12 w-full items-center justify-between rounded-2xl border border-line bg-white px-4 text-sm transition-colors hover:border-ink/30"
+            >
+                <span className={value ? "text-ink" : "text-muted"}>
+                    {value ? `Class of ${value}` : "Graduation year"}
+                </span>
+                <Icon name="chevron" className={`size-4 transition-transform ${isOpen ? "rotate-180" : ""}`} />
+            </button>
 
-                {/* Dropdown menu */}
-                {isOpen && (
-                    <div className="origin-top-right absolute w-full
-                                    mt-2 rounded-md
-                                    shadow-lg bg-white ring-1 ring-black
-                                    ring-opacity-5 focus:outline-none">
-                        <div className="py-1">
-                            {years.map((year) => (
-                                <button
-                                    key={year}
-                                    type="button"
-                                    className="block w-full px-4 py-2
-                                               text-sm text-black
-                                               text-center
-                                               hover:bg-gray-100"
-                                    onClick={() => handleSelect(year)}
-                                >
-                                    {year}
-                                </button>
-                            ))}
-                        </div>
-                    </div>
-                )}
-            </div>
+            {/* Dropdown menu */}
+            {isOpen && (
+                <ul
+                    role="listbox"
+                    className="absolute z-20 mt-2 w-full overflow-hidden rounded-2xl bg-white p-1.5 shadow-xl ring-1 ring-line"
+                >
+                    {years.map((year) => (
+                        <li key={year}>
+                            <button
+                                type="button"
+                                role="option"
+                                aria-selected={value === year}
+                                className={`w-full rounded-xl px-3 py-2.5 text-left text-sm transition-colors ${
+                                    value === year ? "bg-ink text-white" : "hover:bg-sand"
+                                }`}
+                                onClick={() => handleSelect(year)}
+                            >
+                                Class of {year}
+                            </button>
+                        </li>
+                    ))}
+                </ul>
+            )}
         </div>
     );
 }

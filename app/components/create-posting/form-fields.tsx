@@ -13,8 +13,8 @@ export function Section({
   children: ReactNode;
 }) {
   return (
-    <section className="rounded-xl border border-border-inputs bg-white p-5 sm:p-6">
-      <h2 className="mb-5 text-lg font-semibold tracking-tight">
+    <section className="surface p-6 sm:p-8">
+      <h2 className="mb-6 text-2xl font-medium tracking-tight">
         {title}
       </h2>
       <div className="space-y-5">{children}</div>
@@ -27,7 +27,7 @@ export function Field({
   ...props
 }: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
   return (
-    <div className="text-xs font-semibold [&>div]:gap-2 [&_input]:h-11 [&_input]:min-w-0 [&_input]:text-sm [&_input]:font-normal [&_input]:outline-none [&_input]:focus:border-poly-green-dark [&_input]:focus:ring-2 [&_input]:focus:ring-poly-green-dark/15">
+    <div className="[&_input]:min-w-0">
       <Textbox {...props}>{label}</Textbox>
     </div>
   );
@@ -41,11 +41,11 @@ export function SelectField({
   label: string;
 }) {
   return (
-    <label className="flex min-w-0 flex-col gap-2 text-xs font-semibold">
+    <label className="flex min-w-0 flex-col gap-2 text-[13px] font-medium">
       {label}
       <select
         {...props}
-        className="h-11 w-full rounded-md border border-border-inputs bg-white px-3 text-sm font-normal outline-none focus:border-poly-green-dark focus:ring-2 focus:ring-poly-green-dark/15">
+        className="h-12 w-full rounded-2xl border border-line bg-white px-4 text-sm font-normal outline-none transition-[border-color,box-shadow] focus:border-ink focus:ring-4 focus:ring-ink/5">
         {children}
       </select>
     </label>
@@ -59,11 +59,11 @@ export function Checkbox({
   children: ReactNode;
 }) {
   return (
-    <label className="flex cursor-pointer items-start gap-2.5 text-xs leading-5 text-signup-title-green">
+    <label className="flex cursor-pointer items-start gap-2.5 text-sm leading-5">
       <input
         {...props}
         type="checkbox"
-        className="mt-0.5 size-4 shrink-0 cursor-pointer accent-poly-green-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-poly-green-dark"
+        className="mt-0.5 size-4 shrink-0 cursor-pointer accent-ink"
       />
       <span>{children}</span>
     </label>

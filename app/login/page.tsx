@@ -2,6 +2,7 @@
 
 import Textbox from "../components/text";
 import Button from "../components/button";
+import AuthPanel from "../components/auth-panel";
 import Link from "next/link";
 import { useActionState } from "react";
 import { login } from "./actions";
@@ -13,61 +14,77 @@ export default function LoginPage() {
   );
 
   return (
-    <div className="flex justify-center-safe bg-poly-green-light min-h-screen min-w-screen">
-      <form
-        className="flex flex-col mt-20 gap-5 w-120"
-        action={formAction}>
-        <h1 className="text-4xl font-inter font-bold">
-          Login to PolyHousing
-        </h1>
+    <main className="shell grid flex-1 gap-10 pt-6 pb-10 lg:grid-cols-2 lg:gap-16">
+      <div className="flex items-center justify-center py-10">
+        <form
+          className="flex w-full max-w-md animate-fade-up flex-col gap-5"
+          action={formAction}>
+          <div className="mb-4">
+            <p className="eyebrow mb-4 text-brand">Welcome back</p>
+            <h1 className="text-[clamp(2.5rem,5vw,3.75rem)] leading-[1] font-medium tracking-[-0.035em]">
+              Login to Poly<span className="font-serif font-normal italic">Housing</span>
+            </h1>
+            <p className="mt-4 text-muted">
+              New here?{" "}
+              <Link
+                href="/signup"
+                className="font-medium text-ink underline decoration-line underline-offset-4 hover:decoration-ink">
+                Create an account
+              </Link>
+            </p>
+          </div>
 
-        <p className="mt-5">
-          new here?{" "}
-          <Link
-            href="./signup"
-            className="text-under-input hover:underline">
-            create an account -&gt;
-          </Link>
-        </p>
-
-        <div className="">
           <Textbox
             name="email"
+            type="email"
+            placeholder="you@calpoly.edu"
             defaultValue={state.email}
             required>
-            Email Address
+            Email address
           </Textbox>
-        </div>
 
-        <div className="">
-          <Textbox name="password" type="password" required>
+          <Textbox name="password" type="password" placeholder="••••••••" required>
             Password
           </Textbox>
-        </div>
-        <span className="text-red-600">{state.error}</span>
 
-        <div className="flex flex-row items-center gap-2">
-          <label>
+          {state.error && (
+            <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">
+              {state.error}
+            </p>
+          )}
+
+          <label className="flex cursor-pointer items-center gap-2.5 text-sm text-muted">
             <input
               type="checkbox"
-              className="h-4 w-4 accent-green-800"
+              className="size-4 accent-ink"
               name="stay"
             />
-            <span className="text-sm"> Stay logged in?</span>
+            Stay logged in
           </label>
-        </div>
 
-        <div>
           <Button
             variant="primary"
+            size="lg"
             aria-label="Log in"
-            className="w-full disabled:bg-gray-900"
+            className="mt-2 w-full"
             disabled={isPending}
             type="submit">
-            Log in
+            {isPending ? "Logging in…" : "Log in"}
           </Button>
-        </div>
-      </form>
-    </div>
+        </form>
+      </div>
+
+      <AuthPanel
+        src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1600&q=80"
+        alt="Bright living room with a sofa">
+        <p className="max-w-md text-3xl leading-tight font-medium tracking-tight">
+          “We found our place for junior year in a weekend.{" "}
+          <span className="font-serif font-normal italic">No stress.</span>”
+        </p>
+        <p className="mt-4 text-sm text-white/70">
+          Maya R. · Environmental Engineering
+        </p>
+      </AuthPanel>
+    </main>
   );
 }

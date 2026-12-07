@@ -75,10 +75,7 @@ const photos: Photo[] = [
     alt: "Kitchen and dining space"
   }
 ];
-const buttonClass =
-  "inline-flex min-h-10 items-center justify-center gap-2 px-4 py-2 text-xs font-semibold transition-colors hover:bg-poly-green-light focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-poly-green-dark";
-const textareaClass =
-  "min-h-24 text-sm font-normal leading-relaxed outline-none focus:border-poly-green-dark focus:ring-2 focus:ring-poly-green-dark/15";
+const textareaClass = "min-h-28";
 
 function field(key: string) {
   return { id: key, name: key, defaultValue: values[key] };
@@ -102,7 +99,7 @@ export default function CreatePostingForm() {
     return (
       <>
         {photos[0] ? (
-          <div className="relative mb-5 aspect-[16/9] overflow-hidden rounded-lg">
+          <div className="relative mb-5 aspect-[4/3] overflow-hidden rounded-[1.25rem]">
             <Image
               src={photos[0].src}
               alt={photos[0].alt}
@@ -112,31 +109,31 @@ export default function CreatePostingForm() {
             />
           </div>
         ) : (
-          <div className="mb-5 rounded-lg bg-poly-green-light p-8 text-center text-sm text-under-input">
+          <div className="mb-5 rounded-[1.25rem] bg-paper p-8 text-center text-sm text-under-input">
             Add a cover photo
           </div>
         )}
         {values.students === "yes" && (
-          <span className="rounded-full bg-mini-labels px-2.5 py-1 text-[10px] font-semibold text-poly-green-dark">
+          <span className="rounded-full bg-sand px-3 py-1 text-[11px] font-medium">
             Student applicants welcome
           </span>
         )}
-        <p className="mt-5 text-2xl font-semibold tracking-tight">
+        <p className="mt-4 text-3xl font-medium tracking-tight">
           $3,600{" "}
-          <span className="text-lg font-medium">/ month</span>
+          <span className="text-base font-normal text-muted">/ month</span>
         </p>
-        <h3 className="mt-5 text-base font-semibold">
+        <h3 className="mt-2 text-base font-medium">
           {values.title || "Your property name"}
         </h3>
-        <p className="mt-4 text-xs leading-5 text-under-input">
+        <p className="mt-1 text-sm text-muted">
           {values.address} · {values.city}
         </p>
-        <p className="mt-4 text-xs">
+        <p className="mt-1 text-sm">
           {values.bedrooms} beds · {values.bathrooms} baths ·{" "}
           {values.area}
         </p>
-        <div className="mt-5 space-y-3 border-t border-border-inputs pt-5 text-xs text-under-input">
-          <p className="text-signup-title-green">
+        <div className="mt-5 space-y-2 border-t border-line pt-5 text-sm text-muted">
+          <p className="font-medium text-ink">
             Available September 1, 2027
           </p>
           <p>
@@ -155,28 +152,29 @@ export default function CreatePostingForm() {
   }
 
   return (
-    <div className="mx-auto max-w-[1320px] px-5 pb-12 pt-10 sm:px-8 lg:px-10 lg:pt-12">
-      <div className="flex flex-wrap items-center justify-between gap-5">
+    <div className="shell pt-10 pb-24 md:pt-16">
+      <div className="flex flex-wrap items-end justify-between gap-6">
         <div>
-          <p className="mb-2 text-[10px] font-bold tracking-[0.12em] text-poly-green-dark">
-            FOR HOMEOWNERS & REALTORS
+          <p className="eyebrow mb-4 text-brand">
+            For homeowners & realtors
           </p>
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-            Make room for students.
+          <h1 className="text-[clamp(2.5rem,5.5vw,4.5rem)] leading-[1] font-medium tracking-[-0.035em]">
+            Make room for{" "}
+            <span className="font-serif font-normal italic">students.</span>
           </h1>
-          <p className="mt-2 max-w-xl text-sm leading-6 text-under-input">
+          <p className="mt-4 max-w-xl text-lg leading-relaxed text-muted">
             Share the home, the timing and the full cost. All
             PolyHousing listings must accept student applicants.
           </p>
         </div>
-        <Button variant="white" className={buttonClass}>
+        <Button variant="white">
           <Icon name="save" /> Save draft
         </Button>
       </div>
 
-      <div className="my-6 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-mini-labels px-5 py-4 text-xs">
-        <div className="flex flex-wrap items-center gap-5">
-          <span className="font-semibold text-poly-green-dark">
+      <div className="my-8 flex flex-wrap items-center justify-between gap-3 rounded-full bg-white px-3 py-2.5 pr-6 text-sm ring-1 ring-line ring-inset">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="rounded-full bg-accent/15 px-3 py-1 text-xs font-medium text-[#8a6210]">
             Draft
           </span>
           <span>
@@ -184,12 +182,12 @@ export default function CreatePostingForm() {
             is not published yet.
           </span>
         </div>
-        <span className="text-under-input">
+        <span className="text-muted">
           Last saved: just now
         </span>
       </div>
 
-      <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_310px]">
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-6">
           <Section title="Property details">
             <div className="grid gap-5 sm:grid-cols-2">
@@ -279,7 +277,7 @@ export default function CreatePostingForm() {
           </Section>
 
           <Section title="Photos">
-            <p className="text-xs leading-5 text-under-input">
+            <p className="text-sm leading-relaxed text-muted">
               Show bedrooms, shared spaces and the exterior. Add
               at least 3 clear photos.
             </p>
@@ -287,7 +285,7 @@ export default function CreatePostingForm() {
               {photos.map((photo, index) => (
                 <div
                   key={`${photo.src}-${index}`}
-                  className="group relative aspect-[1.7] overflow-hidden rounded-lg bg-poly-green-light">
+                  className="group relative aspect-[4/3] overflow-hidden rounded-[1.25rem] bg-sand">
                   <Image
                     src={photo.src}
                     alt={photo.alt}
@@ -296,39 +294,39 @@ export default function CreatePostingForm() {
                     className="object-cover"
                   />
                   {index === 0 && (
-                    <span className="absolute bottom-1 left-1 rounded bg-white/90 px-1.5 py-0.5 text-[9px] font-semibold">
+                    <span className="glass absolute bottom-2 left-2 rounded-full px-2.5 py-0.5 text-[11px] font-medium">
                       Cover
                     </span>
                   )}
                 </div>
               ))}
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-dashed border-border-inputs p-4">
-              <p className="flex items-center gap-3 text-xs text-under-input">
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-[1.25rem] border-2 border-dashed border-line p-5">
+              <p className="flex items-center gap-3 text-sm text-muted">
                 <Icon
                   name="upload"
-                  className="size-5 shrink-0 text-poly-green-dark"
+                  className="size-6 shrink-0 text-brand"
                 />
                 Drag photos here or choose files · JPG or PNG,
                 up to 10 MB each
               </p>
-              <Button variant="white" className={buttonClass}>
+              <Button variant="white">
                 Add photos
               </Button>
             </div>
-            <p className="text-[11px] text-under-input">
+            <p className="text-xs text-muted">
               First photo selected as cover · {photos.length}{" "}
               photos added
             </p>
           </Section>
 
           <Section title="Student eligibility & availability">
-            <div className="rounded-lg bg-mini-labels p-4">
+            <div className="rounded-[1.25rem] bg-paper p-5">
               <Checkbox {...checkbox("students")} required>
                 This property accepts undergraduate and graduate
                 student applicants. *
               </Checkbox>
-              <p className="ml-6 mt-1 text-[11px] text-under-input">
+              <p className="mt-1 ml-6.5 text-xs text-muted">
                 Student eligibility is required to publish on
                 PolyHousing.
               </p>
@@ -404,11 +402,11 @@ export default function CreatePostingForm() {
                 min="0"
               />
             </div>
-            <div className="space-y-4 border-t border-border-inputs pt-5">
-              <h3 className="text-xs font-semibold">
+            <div className="space-y-4 border-t border-line pt-6">
+              <h3 className="text-base font-medium">
                 What’s included in rent?
               </h3>
-              <p className="text-xs text-under-input">
+              <p className="text-sm text-muted">
                 Checked items are included. Enter monthly
                 estimates for items paid separately.
               </p>
@@ -450,9 +448,9 @@ export default function CreatePostingForm() {
               className={textareaClass}>
               Cost notes for students
             </Textarea>
-            <div className="flex flex-wrap justify-between gap-2 rounded-lg bg-mini-labels px-4 py-4 text-xs font-semibold">
-              <span>Estimated monthly total</span>
-              <span>$3,750–$3,830 + insurance</span>
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[1.25rem] bg-forest px-6 py-5 text-white">
+              <span className="eyebrow text-white/60">Estimated monthly total</span>
+              <span className="text-xl font-medium tracking-tight">$3,750–$3,830 + insurance</span>
             </div>
           </Section>
 
@@ -520,7 +518,7 @@ export default function CreatePostingForm() {
               <Checkbox {...checkbox("showContact")}>
                 Show my email and phone on the listing
               </Checkbox>
-              <p className="text-[11px] leading-5 text-under-input">
+              <p className="text-xs leading-5 text-muted">
                 Students can send inquiries from your listing.
                 Only share contact details you want publicly
                 visible.
@@ -529,7 +527,7 @@ export default function CreatePostingForm() {
           </Section>
 
           <section
-            className="space-y-4 rounded-xl border border-border-inputs bg-white p-5 sm:p-6"
+            className="surface space-y-4 p-6 sm:p-8"
             aria-label="Review and publish">
             <Checkbox {...checkbox("authorized")} required>
               I’m authorized to list this property and the
@@ -540,16 +538,16 @@ export default function CreatePostingForm() {
               consider student applicants. *
             </Checkbox>
             <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
-              <p className="text-[11px] text-under-input">
+              <p className="text-xs text-muted">
                 * Required field
               </p>
               <div className="flex gap-3">
-                <Button variant="white" className={buttonClass}>
+                <Button variant="white">
                   Preview listing
                 </Button>
                 <Button
                   type="button"
-                  className={`${buttonClass} hover:bg-green-button-click`}>
+                 >
                   <Icon name="arrow" /> Publish listing
                 </Button>
               </div>
@@ -557,45 +555,45 @@ export default function CreatePostingForm() {
           </section>
         </div>
 
-        <aside className="space-y-5 lg:sticky lg:top-6">
-          <section className="rounded-xl border border-border-inputs bg-white p-5">
-            <h2 className="mb-5 text-lg font-semibold tracking-tight">
+        <aside className="space-y-5 lg:sticky lg:top-24">
+          <section className="surface p-6">
+            <h2 className="mb-5 text-xl font-medium tracking-tight">
               Your listing preview
             </h2>
             {listingPreview()}
           </section>
-          <section className="rounded-xl border border-border-inputs bg-white p-5">
-            <h2 className="mb-5 text-base font-semibold">
+          <section className="surface p-6">
+            <h2 className="mb-5 text-base font-medium">
               Before you publish
             </h2>
             <ul className="space-y-4">
               {checklist.map((label) => (
                 <li
                   key={label}
-                  className="flex items-center gap-2.5 text-xs">
-                  <span className="text-poly-green-dark">
-                    <Icon name="check" className="size-3.5" />
+                  className="flex items-center gap-3 text-sm">
+                  <span className="grid size-5 place-items-center rounded-full bg-brand text-white">
+                    <Icon name="check" className="size-3" />
                   </span>
                   {label}
                 </li>
               ))}
             </ul>
           </section>
-          <section className="space-y-3 rounded-xl bg-[#efecdf] p-5">
+          <section className="space-y-3 rounded-[1.75rem] bg-forest p-6 text-white">
             <Icon
               name="bulb"
-              className="size-5 text-poly-green-dark"
+              className="size-6 text-accent"
             />
-            <h2 className="text-sm font-semibold">
+            <h2 className="text-base font-medium">
               Be specific about timing.
             </h2>
-            <p className="text-xs leading-5 text-under-input">
+            <p className="text-sm leading-relaxed text-white/65">
               Students often plan a quarter or more ahead. Clear
               lease dates and full costs help them decide
               whether your home fits.
             </p>
           </section>
-          <p className="px-1 text-[11px] leading-5 text-under-input">
+          <p className="px-2 text-xs leading-5 text-muted">
             Need help? Review the required details in the
             checklist above.
           </p>

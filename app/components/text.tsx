@@ -4,21 +4,24 @@ type TextboxProps = InputHTMLAttributes<HTMLInputElement> & {
   children: ReactNode;
 };
 
-const css = "border rounded-md p-2 bg-white border-border-inputs";
+const css =
+  "h-12 rounded-2xl border border-line bg-white px-4 text-sm outline-none transition-[border-color,box-shadow] placeholder:text-muted/70 focus:border-ink focus:ring-4 focus:ring-ink/5";
 
 export default function Textbox({
   children,
-  id ,
+  id,
   placeholder = "",
-  type = "textbox",
+  type = "text",
   className = "",
   ...props
 }: TextboxProps) {
   const generatedId = useId();
   const inputId = id ?? generatedId;
   return (
-    <div className="flex flex-col justify-self-auto w-full gap-3">
-      <label htmlFor={inputId}>{children}</label>
+    <div className="flex w-full flex-col gap-2">
+      <label htmlFor={inputId} className="text-[13px] font-medium text-ink">
+        {children}
+      </label>
       <input
         id={inputId}
         type={type}

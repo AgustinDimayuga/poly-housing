@@ -1,7 +1,7 @@
   'use client'
 
-  import Image from "next/image";
-  import Button from "../components/button";
+    import Button from "../components/button";
+  import AuthPanel from "../components/auth-panel";
   import Textbox from "../components/text";
   import Bubble_text from "../components/bubble";
   import Link from "next/link";
@@ -76,177 +76,136 @@
   }
 
     return (
-      <div className="grid min-h-screen grid-cols-1 bg-poly-green-light lg:grid-cols-2">
-        {/* Left side: marketing */}
-        <div className="flex min-w-0 flex-col gap-10 px-6 pt-8 lg:pl-15 lg:pr-0 lg:pt-10">
-
-          <div className="flex flex-col items-start gap-6 lg:gap-10">
+      <main className="shell grid flex-1 gap-10 pt-6 pb-10 lg:grid-cols-[1fr_1.05fr] lg:gap-16">
+        <form className="mx-auto flex w-full max-w-lg animate-fade-up flex-col gap-5 py-8" onSubmit={createUser}>
+          <div className="mb-2">
             <Bubble_text variant="Message">
-              Built Around Student Life
+              Built around student life
             </Bubble_text>
-
-            <h1 className="font-inter text-3xl font-semibold text-signup-title-green lg:text-4xl">
-              Your off-campus search, all in one place.
+            <h1 className="mt-6 text-[clamp(2.5rem,5vw,3.75rem)] leading-[1] font-medium tracking-[-0.035em]">
+              Create your{" "}
+              <span className="font-serif font-normal italic">account</span>
             </h1>
-
-            <p className="max-w-md text-under-input">
-              Student-friendly homes, quarter-length subleases and
-              the details you need before signing
+            <p className="mt-4 text-muted">
+              Already have an account?{" "}
+              <Link href="/login" className="font-medium text-ink underline decoration-line underline-offset-4 hover:decoration-ink">
+                Log in
+              </Link>
             </p>
+          </div>
 
-            <div className="relative aspect-[3/2] w-full max-w-[600px]">
-              <Image
-                src="/polyhouse-signup.jpg"
-                alt="Picture of House"
-                fill
-                sizes="(min-width: 1024px) 600px, 100vw"
-                className="rounded-2xl object-cover"
-              />
+          <fieldset>
+            <legend className="mb-2 text-[13px] font-medium">I&apos;m here as a…</legend>
+            <div className="grid grid-cols-2 gap-1 rounded-full bg-white p-1 ring-1 ring-line ring-inset">
+              {([
+                ["STUDENT", "Student"],
+                ["REALTOR", "Owner/Realtor"]
+              ] as const).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-label={label}
+                  aria-pressed={role === value}
+                  onClick={() => setRole(value)}
+                  className={`h-11 rounded-full text-sm font-medium transition-colors ${
+                    role === value ? "bg-ink text-white" : "text-muted hover:text-ink"
+                  }`}>
+                  {label}
+                </button>
+              ))}
             </div>
-          </div>
-
-          <div className="flex flex-col gap-1">
-
-            <h2 className="font-bold text-signup-title-green">
-              Keep your shortlist together
-            </h2>
-            <h2 className="mb-2 text-under-input">
-              Save homes and notes for your roommate group
-            </h2>
-            <h2 className="font-bold text-signup-title-green">
-              Connect with the right person
-            </h2>
-            <h2 className="mb-2 text-under-input">
-              Reach owners, realtors and students directly
-            </h2>
-            <h2 className="font-bold text-signup-title-green">
-              Plan for your move-in
-            </h2>
-            <h2 className="text-under-input">
-              Search by dates, not just immediate vacancies
-            </h2>
-          </div>
-
-        </div>
-
-        {/* Right side: signup form */}
-        <form className="flex min-w-0 flex-col gap-5 px-6 py-10 lg:pl-0 lg:pr-20 lg:pt-20" onSubmit={createUser}>
-
-        {/* <div className="flex min-w-0 flex-col gap-5 px-6 py-10 lg:pl-0 lg:pr-20 lg:pt-20"> */}
-          <div>
-            <h1 className="font-inter text-3xl font-bold lg:text-4xl">
-              Create your account
-            </h1>
-            <Link href="/login" className="mt-3 text-under-input hover:underline lg:mt-5">
-              Already have an account?
-            </Link>
-          </div>
-
-          <p className="font-inter">Im here as a...</p>
-
-          <div className="flex flex-col gap-3 sm:flex-row sm:gap-10">
-
-            <Button
-              type="button"
-              variant={role === "STUDENT" ? "primary" : "white"}
-              aria-label="Student"
-              className="h-10 w-full"
-              onClick={() => setRole("STUDENT")}>
-              Student
-            </Button>
-
-            <Button
-              type="button"
-              variant={role === "REALTOR" ? "primary" : "white"}
-              aria-label="Owner/Realtor"
-              className="h-10 w-full"
-              onClick={() => setRole("REALTOR")}>
-              Owner/Realtor
-            </Button>
-
-          </div>
+          </fieldset>
 
           <div className="flex flex-col gap-5 sm:flex-row">
-            <Textbox placeholder="Enter your first name" name="fname" required>
+            <Textbox placeholder="First name" name="fname" required>
               First Name
             </Textbox>
 
-            <Textbox placeholder="Enter your last name" name="lname" required>
+            <Textbox placeholder="Last name" name="lname" required>
               Last Name
             </Textbox>
           </div>
 
           <Textbox
-            placeholder="Please enter your email"
+            placeholder="you@calpoly.edu"
             type="email"
             name="email"
             required>
             Email
           </Textbox>
 
-          <Textbox
-            placeholder="Please enter your password"
-            type="password"
-            name="password"
-            required>
-            Password
-          </Textbox>
-
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-5 sm:flex-row">
             <Textbox
-              placeholder="Confirm password"
+              placeholder="••••••••"
+              type="password"
+              name="password"
+              required>
+              Password
+            </Textbox>
+
+            <Textbox
+              placeholder="••••••••"
               className={!ifMatching ? "border-red-500" : ""}
               type="password"
               name="confirmpass"
               required>
               Confirm Password
             </Textbox>
-            {!ifMatching && <p className="text-red-500 text-sm">Passwords must match</p>}
-            <p className="text-sm text-under-input">
+          </div>
+          {!ifMatching ? (
+            <p className="-mt-2 text-sm text-red-600">Passwords must match</p>
+          ) : (
+            <p className="-mt-2 text-sm text-muted">
               At least 8 characters with a number or symbol
             </p>
-          </div>
+          )}
 
-          <div className="flex flex-row justify-between">
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  className="h-4 w-4 accent-green-800"
-                  name="wantupdates"
-                />
-                <span className="text-sm">
-                  {/* {role === "REALTOR" && (
-                    <>
-                      <Textbox placeholder="License number" name="license_num" required>
-                        License number
-                      </Textbox>
-                      <Textbox placeholder="e.g. CA" name="license_state" maxLength={2} required>
-                        License state
-                      </Textbox>
-                      <Textbox placeholder="Optional" name="office_location">
-                        Office location
-                      </Textbox>
-                    </>
-                  )} */}
-                  Send me housing updates by email (optional)
-                </span>
-              </label>
+          {role === "STUDENT" && (
+            <div className="flex flex-col gap-2">
+              <span className="text-[13px] font-medium">Graduation year</span>
+              <DropDown value={gradYear} onChange={setGradYear} />
+            </div>
+          )}
 
-            <DropDown value={gradYear} onChange={setGradYear} />
+          <label className="flex cursor-pointer items-center gap-2.5 text-sm text-muted">
+            <input
+              type="checkbox"
+              className="size-4 accent-ink"
+              name="wantupdates"
+            />
+            Send me housing updates by email (optional)
+          </label>
 
-          </div>
+          {error && <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
 
           <Button
             variant="primary"
+            size="lg"
             aria-label="Create Account"
-            className="mt-4 h-10 w-full lg:mt-10"
+            className="mt-2 w-full"
             type="submit">
             Create Account
           </Button>
-          {error && <p role="alert" className="text-red-500 text-sm"> {error}  </p>}
-
-
         </form>
-      </div>
+
+        <AuthPanel src="/polyhouse-signup.jpg" alt="Picture of House">
+          <h2 className="max-w-md text-4xl leading-[1.05] font-medium tracking-tight">
+            Your off-campus search,{" "}
+            <span className="font-serif font-normal italic">all in one place.</span>
+          </h2>
+          <ul className="mt-8 grid gap-3 sm:grid-cols-3">
+            {[
+              ["Keep your shortlist together", "Save homes and notes for your roommate group"],
+              ["Connect with the right person", "Reach owners, realtors and students directly"],
+              ["Plan for your move-in", "Search by dates, not just immediate vacancies"]
+            ].map(([title, body]) => (
+              <li key={title} className="glass-dark rounded-2xl p-4 ring-1 ring-white/15">
+                <p className="text-sm font-medium">{title}</p>
+                <p className="mt-1 text-xs leading-relaxed text-white/65">{body}</p>
+              </li>
+            ))}
+          </ul>
+        </AuthPanel>
+      </main>
     );
   }

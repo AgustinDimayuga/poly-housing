@@ -3,32 +3,32 @@ import Button from "../button";
 
 export default function Listing_Summary() {
   return (
-    <div className="flex flex-col gap-4 p-6 bg-white rounded-2xl border border-border-inputs w-full">
+    <div className="surface flex w-full flex-col gap-5 p-6">
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold text-signup-title-green">
-          $3,600 / month
-        </h1>
-        <p className="text-xs text-under-input">
+        <p className="text-3xl font-medium tracking-tight">
+          $3,600 <span className="text-base font-normal text-muted">/ month</span>
+        </p>
+        <p className="text-sm text-muted">
           Entire home · available Sep 1, 2027
         </p>
       </div>
 
-      <div className="flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-mini-labels text-sm font-medium text-poly-green-dark">
+      <div className="flex items-center gap-3 rounded-[1.25rem] bg-paper p-3">
+        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-forest text-sm font-medium text-white">
           EK
         </div>
         <div className="flex flex-col">
-          <p className="text-sm font-semibold">Emma Kim</p>
-          <p className="text-xs text-under-input">
+          <p className="text-sm font-medium">Emma Kim</p>
+          <p className="text-xs text-muted">
             Property owner · Cedar Rentals
           </p>
         </div>
       </div>
 
-      <div className="flex flex-col gap-1 text-xs">
+      <div className="flex flex-col gap-1 text-sm">
         <p>emma@cedarrentals.example</p>
         <p>(805) 555-0142</p>
-        <p className="text-under-input mt-1">
+        <p className="mt-1 text-xs text-muted">
           Prefers messages · usually replies in 1–2 days
         </p>
       </div>
@@ -41,15 +41,15 @@ export default function Listing_Summary() {
       </Textarea>
 
       <div className="flex flex-col gap-3">
-        <Button className="h-10" variant="primary">
+        <Button className="w-full" variant="primary">
           Send inquiry
         </Button>
-        <Button className="h-10" variant="white">
+        <Button className="w-full" variant="white">
           Start application
         </Button>
       </div>
 
-      <p className="text-[11px] text-under-input">
+      <p className="text-xs leading-relaxed text-muted">
         No payment is required to send an inquiry. Confirm lease
         terms with the owner before applying.
       </p>

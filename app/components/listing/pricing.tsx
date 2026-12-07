@@ -29,35 +29,35 @@ export default function ListingPricing({
   return (
     <section
       aria-labelledby="listing-pricing-title"
-      className="rounded-2xl border border-border-inputs bg-white p-6 text-signup-title-green">
+      className="surface p-6 md:p-8">
       <h2
         id="listing-pricing-title"
-        className="text-xl font-bold">
+        className="text-2xl font-medium tracking-tight">
         Know what you’ll pay
       </h2>
 
       <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
         <div>
-          <p className="text-xs uppercase text-under-input">
+          <p className="eyebrow text-muted">
             {rentLabel}
           </p>
-          <p className="mt-3 text-3xl font-bold">{baseRent}</p>
-          <p className="mt-4 text-sm font-semibold">
+          <p className="mt-3 text-4xl font-medium tracking-tight">{baseRent}</p>
+          <p className="mt-4 inline-flex rounded-full bg-sand px-3 py-1 text-sm font-medium">
             {availability}
           </p>
         </div>
-        <div className="rounded-xl bg-mini-labels p-5">
-          <p className="text-xs uppercase">
+        <div className="rounded-[1.5rem] bg-forest p-6 text-white">
+          <p className="eyebrow text-white/60">
             Estimated monthly total
           </p>
-          <p className="mt-3 text-3xl font-bold">
+          <p className="mt-3 text-4xl font-medium tracking-tight">
             {estimatedMonthlyTotal}
           </p>
-          <p className="mt-3 text-sm">{estimateDescription}</p>
+          <p className="mt-3 text-sm text-white/65">{estimateDescription}</p>
         </div>
       </div>
 
-      <div className="mt-8 grid grid-cols-1 gap-6 border-t border-border-inputs pt-6 md:grid-cols-2">
+      <div className="mt-8 grid grid-cols-1 gap-6 border-t border-line pt-6 md:grid-cols-2">
         <div>
           <h3 className="text-sm font-semibold">
             Included in rent
@@ -95,7 +95,7 @@ export default function ListingPricing({
       </div>
 
       {fees.length > 0 && (
-        <dl className="mt-6 space-y-5 border-t border-border-inputs pt-6 text-sm">
+        <dl className="mt-6 space-y-4 border-t border-line pt-6 text-sm">
           {fees.map(({ label, amount }) => (
             <div
               key={label}
@@ -110,7 +110,7 @@ export default function ListingPricing({
       )}
 
       {note && (
-        <p className="mt-6 text-xs leading-relaxed text-under-input">
+        <p className="mt-6 text-xs leading-relaxed text-muted">
           {note}
         </p>
       )}

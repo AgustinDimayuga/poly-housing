@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function CreatePostingPage() {
   return (
-    <main className="flex-1 bg-poly-green-light font-[Arial,sans-serif] text-signup-title-green">
+    <main className="flex flex-1 flex-col">
       <CreatePostingForm />
       <Footer />
     </main>
