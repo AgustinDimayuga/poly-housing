@@ -37,6 +37,49 @@ class Listing(ListingFields):
     photo_paths: list[str] = Field(default_factory=list)
 
 
+class ListingDetail(Listing):
+    details: dict[str, str | bool | list[str]] = Field(default_factory=dict)
+
+
+def public_posting_details(details: dict | None) -> dict[str, str | bool | list[str]]:
+    details = details or {}
+    text_fields = (
+        "title",
+        "propertyType",
+        "state",
+        "zip",
+        "leaseLength",
+        "residents",
+        "requirements",
+        "deposit",
+        "applicationFee",
+        "electricityEstimate",
+        "internetEstimate",
+        "insurance",
+        "recurring",
+        "costNotes",
+    )
+    if details.get("showContact") is True:
+        text_fields += ("contactName", "role", "business", "email", "phone")
+
+    public: dict[str, str | bool | list[str]] = {
+        key: details[key].strip()
+        for key in text_fields
+        if isinstance(details.get(key), str) and details[key].strip()
+    }
+    for key in ("students", "cosigners", "flexible"):
+        if details.get(key) is True:
+            public[key] = True
+    inclusions = details.get("rentInclusions")
+    if isinstance(inclusions, list):
+        public["rentInclusions"] = list(
+            dict.fromkeys(
+                item for item in inclusions if isinstance(item, str) and item.strip()
+            )
+        )
+    return public
+
+
 PhotoKey = Annotated[
     str,
     StringConstraints(
@@ -303,7 +346,7 @@ def search_listings(
         ]
 
 
-@router.get("/{listing_id}", response_model=Listing)
+@router.get("/{listing_id}", response_model=ListingDetail)
 def get_listing(listing_id: int):
     with db.engine.begin() as connection:
         listing = connection.execute(
@@ -320,7 +363,7 @@ def get_listing(listing_id: int):
                 status_code=404, detail="Listing was not found in the Database"
             )
 
-        return Listing(
+        return ListingDetail(
             id=listing.id,
             posterId=listing.poster_id,
             campus=listing.campus_name,
@@ -337,6 +380,7 @@ def get_listing(listing_id: int):
             description=listing.description,
             amenities=listing.amenities,
             photo_paths=(listing.posting_details or {}).get("photoPaths", []),
+            details=public_posting_details(listing.posting_details),
         )
 
 

@@ -4,7 +4,7 @@ import Icon from "./icon-glyph";
 import { number } from "./data";
 
 import type { Listing } from "../../listings/listings";
-import { formatDate } from "../../listings/format";
+import { formatDate, listingHref } from "../../listings/format";
 
 // Older listings without uploads use a stand-in photo by id.
 const placeholderPhotos = [
@@ -55,7 +55,7 @@ export default function ListingCard({listing}: {listing: Listing}) {
           <span className="text-xs text-muted capitalize">{listing.type}</span>
         </div>
         <h3 className="mt-1.5 text-[15px] font-medium capitalize">
-          <Link href="/listing" className="after:absolute after:inset-0">
+          <Link href={listingHref(listing.id)} className="after:absolute after:inset-0">
             {listing.address}, {listing.city}
           </Link>
         </h3>

@@ -1,79 +1,137 @@
-import Title from "../components/listing/titles";
-import Bubble_text from "../components/bubble";
-import Button from "../components/button";
 import Image from "next/image";
-import Listing_Summary from "../components/listing/summary";
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import Bubble from "../components/bubble";
+import Footer from "../components/browse-listings/footer";
+import Icon from "../components/browse-listings/icon-glyph";
 import ImportantInformation from "../components/listing/important-information";
 import ListingPricing from "../components/listing/pricing";
-import type { ListingPricingProps } from "../components/listing/pricing";
 import ListingReviews from "../components/listing/reviews";
-import type { ListingReviewsProps } from "../components/listing/reviews";
-import Link from "next/link";
-import Icon from "../components/browse-listings/icon-glyph";
-import Footer from "../components/browse-listings/footer";
+import ListingSummary from "../components/listing/summary";
+import Title from "../components/listing/titles";
+import { formatDate, formatPrice } from "../listings/format";
+import { getListing } from "../listings/listings";
+import { requireUser } from "../shared/auth";
 
-const gallery = [
-  { src: "/posting/cedar-house.jpg", alt: "Front of house" },
-  { src: "/posting/living-room.jpg", alt: "Living room" },
-  { src: "/posting/kitchen.jpg", alt: "Kitchen" },
-  { src: "/polyhouse-signup.jpg", alt: "Backyard" },
-  {
-    src: "https://images.unsplash.com/photo-1615874959474-d609969a20ed?auto=format&fit=crop&w=900&q=80",
-    alt: "Bedroom"
-  }
-];
-
-const listingReviews: ListingReviewsProps = {
-  averageRating: 4.6,
-  reviewCount: 8,
-  reviews: [
-    {
-      id: "maya-r",
-      name: "Maya R.",
-      residency: "Lived here Sep 2025 – Aug 2026",
-      rating: 5,
-      comment:
-        "The shared spaces made living with roommates easy. Our landlord replied quickly when the dryer stopped working. Budget a little extra for winter gas bills."
-    },
-    {
-      id: "alex-t",
-      name: "Alex T.",
-      residency: "Lived here Sep 2024 – Aug 2025",
-      rating: 4,
-      comment:
-        "Quiet street and a manageable bike ride to campus. The rooms vary in size, so we agreed on the rent split before signing."
-    }
-  ],
-  note: "Reviews reflect residents’ personal experiences, not a property inspection."
+type PublicReview = {
+  id: number;
+  name: string;
+  moveInYear: number;
+  moveOutYear: number | null;
+  rating: number;
+  title: string;
+  comment: string;
+  budget: string;
+  advice: string;
 };
 
-const listingPricing: ListingPricingProps = {
-  rentLabel: "Base rent · entire home",
-  baseRent: "$3,600 / month",
-  availability: "Available Sep 1, 2027",
-  estimatedMonthlyTotal: "$3,750–$3,830",
-  estimateDescription: "Rent + estimated extra utilities",
-  includedCosts: [
-    { label: "Water & sewer", amount: "Included" },
-    { label: "Trash collection", amount: "Included" },
-    { label: "Two parking spaces", amount: "Included" }
-  ],
-  separateCosts: [
-    { label: "Electricity & gas", amount: "Est. $100–$160/mo" },
-    { label: "Internet", amount: "Est. $50–$70/mo" },
-    { label: "Renter’s insurance", amount: "Provider varies" }
-  ],
-  fees: [
+export default async function ListingPage({
+  searchParams
+}: {
+  searchParams: Promise<{ listingId?: string | string[] }>;
+}) {
+  const { listingId } = await searchParams;
+  if (listingId === undefined) redirect("/listings");
+  if (typeof listingId !== "string") notFound();
+  await requireUser();
+  const listing = await getListing(listingId);
+  if (!listing) notFound();
+  const response = await fetch(
+    `${process.env.API_URL}/reviews/${listing.id}`,
+    { cache: "no-store" }
+  );
+  if (!response.ok)
+    throw new Error("Could not load listing reviews.");
+  const reviews: PublicReview[] = await response.json();
+
+  const details = listing.details ?? {};
+  const location = [
+    listing.city,
+    [details.state, details.zip].filter(Boolean).join(" ")
+  ]
+    .filter(Boolean)
+    .join(", ");
+  const address = [listing.address, location]
+    .filter(Boolean)
+    .join(", ");
+  const availability = listing.available_from
+    ? `Available ${formatDate(listing.available_from)}`
+    : "Availability to be confirmed";
+  const propertyType =
+    details.propertyType ??
+    (listing.type === "SUBLEASE" ? "Sublease" : "Rental");
+  const rent = formatPrice(listing.monthly_price);
+  const averageRating = reviews.length
+    ? reviews.reduce(
+        (total, review) => total + review.rating,
+        0
+      ) / reviews.length
+    : 0;
+  const information = [
+    details.leaseLength && `Lease term: ${details.leaseLength}`,
+    listing.available_to &&
+      `Available through ${formatDate(listing.available_to)}`,
+    details.residents &&
+      `Maximum residents: ${details.residents}`,
+    details.cosigners && "Co-signers accepted.",
+    details.flexible && "Move-in date is flexible.",
+    details.requirements
+  ]
+    .filter(Boolean)
+    .join("\n");
+  const includedCosts = (details.rentInclusions ?? []).map(
+    (label) => ({ label, amount: "Included" })
+  );
+  const separateCosts = [
+    {
+      label: "Electricity & gas",
+      amount: details.electricityEstimate
+    },
+    { label: "Internet", amount: details.internetEstimate },
+    {
+      label: "Other required expense",
+      amount: details.insurance
+    },
+    { label: "Other recurring fees", amount: details.recurring }
+  ].flatMap(({ label, amount }) =>
+    amount ? [{ label, amount }] : []
+  );
+  const fees = [
     {
       label: "Refundable security deposit",
-      amount: "$3,600 · one time"
+      amount: details.deposit
     },
-    { label: "Application fee", amount: "$35 per applicant" }
-  ],
-  note: "Estimates are landlord-provided for the entire home, not a quote. Usage and provider rates may vary; insurance is not included in the total above."
-};
+    {
+      label: "Application fee per person",
+      amount: details.applicationFee
+    }
+  ].flatMap(({ label, amount }) =>
+    amount && Number.isFinite(Number(amount))
+      ? [{ label, amount: formatPrice(Number(amount)) }]
+      : []
+  );
+  const stats = [
+    {
+      value: listing.bedroom || "Studio",
+      label:
+        listing.bedroom === 0
+          ? ""
+          : listing.bedroom === 1
+            ? "bedroom"
+            : "bedrooms"
+    },
+    {
+      value: listing.bathroom,
+      label: listing.bathroom === 1 ? "bathroom" : "bathrooms"
+    }
+  ];
+  if (listing.square_ft !== null)
+    stats.push({
+      value: listing.square_ft.toLocaleString("en-US"),
+      label: "sq ft"
+    });
+  const photos = listing.photo_paths ?? [];
 
-export default function ListingPage() {
   return (
     <div className="flex min-h-screen flex-col">
       <main className="shell pt-8 pb-24 md:pt-12">
@@ -83,112 +141,153 @@ export default function ListingPage() {
           <Icon name="arrow" className="size-4 rotate-180" />
           All homes
         </Link>
-
-        {/* Header */}
-        <div className="mt-8 flex flex-col justify-between gap-6 md:flex-row md:items-end">
+        <div className="mt-8 flex flex-wrap items-end justify-between gap-6">
           <div>
-            <Title address="1248 Cedar St, San Luis Obispo, CA 93405 · Anholm">
-              Cedar <span className="font-serif font-normal italic">House</span>
+            <Title address={details.title ? address : location}>
+              {details.title || listing.address}
             </Title>
             <div className="mt-5 flex flex-wrap gap-2">
-              <Bubble_text variant="Review" rating={4.6} reviews={8}>
-                Hello
-              </Bubble_text>
-              <Bubble_text variant="Message">
-                Students welcome
-              </Bubble_text>
-              <Bubble_text variant="Message">
-                Available Sep 1, 2027
-              </Bubble_text>
+              {reviews.length > 0 && (
+                <Bubble
+                  variant="Review"
+                  rating={averageRating}
+                  reviews={reviews.length}>
+                  Resident rating
+                </Bubble>
+              )}
+              <Bubble variant="Message">{propertyType}</Bubble>
+              {details.students && (
+                <Bubble variant="Message">
+                  Students welcome
+                </Bubble>
+              )}
+              <Bubble variant="Message">{availability}</Bubble>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <Button variant="white">Share</Button>
-            <Button variant="white">
-              <Icon name="bookmark" className="size-4" />
-              Save
-            </Button>
+          <Link
+            href="#listing-reviews-title"
+            className="inline-flex h-11 items-center rounded-full bg-ink px-5 text-sm font-medium text-white hover:bg-ink-soft">
+            Read reviews
+          </Link>
+        </div>
+
+        {photos.length > 0 && (
+          <div
+            className="mt-8 grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-3"
+            aria-label="Listing photos">
+            {photos.map((path, index) => (
+              <div
+                key={path}
+                className={`relative aspect-[4/3] overflow-hidden rounded-[1.25rem] bg-sand md:rounded-[1.75rem] ${
+                  index === 0
+                    ? photos.length === 1
+                      ? "col-span-full max-h-[540px]"
+                      : "col-span-2 md:row-span-2 md:aspect-auto"
+                    : ""
+                }`}>
+                <Image
+                  src={`/api/listing-photos/${listing.id}/${index}`}
+                  alt={`Photo ${index + 1} of ${listing.address}`}
+                  fill
+                  unoptimized
+                  sizes={
+                    index === 0
+                      ? "(min-width: 768px) 50vw, 100vw"
+                      : "(min-width: 768px) 25vw, 50vw"
+                  }
+                  className="object-cover"
+                />
+              </div>
+            ))}
           </div>
-        </div>
+        )}
 
-        {/* Gallery */}
-        <div className="mt-8 grid grid-cols-2 gap-2 md:h-[540px] md:grid-cols-4 md:grid-rows-2 md:gap-3">
-          {gallery.map((photo, i) => (
-            <div
-              key={photo.alt}
-              className={`relative overflow-hidden rounded-[1.25rem] bg-sand md:rounded-[1.75rem] ${
-                i === 0
-                  ? "col-span-2 aspect-[4/3] md:row-span-2 md:aspect-auto"
-                  : "aspect-[4/3] md:aspect-auto"
-              }`}>
-              <Image
-                src={photo.src}
-                alt={photo.alt}
-                fill
-                unoptimized
-                sizes={i === 0 ? "(min-width: 768px) 50vw, 100vw" : "(min-width: 768px) 25vw, 50vw"}
-                className="object-cover transition-transform duration-700 hover:scale-105"
-              />
-            </div>
-          ))}
-        </div>
-
-        {/* Main + sidebar */}
-        <div className="mt-8 grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_380px] lg:gap-8">
-          <div className="flex flex-col gap-6">
-            <div className="surface p-6 md:p-8">
+        <div className="mt-8 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-8">
+          <div className="flex min-w-0 flex-col gap-6">
+            <section className="surface p-6 md:p-8">
               <div className="flex flex-wrap gap-x-8 gap-y-3 border-b border-line pb-6">
-                {[
-                  ["3", "bedrooms"],
-                  ["2", "bathrooms"],
-                  ["2", "parking spaces"]
-                ].map(([n, label]) => (
-                  <p key={label} className="flex items-baseline gap-2">
-                    <span className="text-3xl font-medium tracking-tight">{n}</span>
-                    <span className="text-sm text-muted">{label}</span>
+                {stats.map(({ value, label }) => (
+                  <p
+                    key={label}
+                    className="flex items-baseline gap-2">
+                    <span className="text-3xl font-medium tracking-tight">
+                      {value}
+                    </span>
+                    {label && (
+                      <span className="text-sm text-muted">
+                        {label}
+                      </span>
+                    )}
                   </p>
                 ))}
               </div>
               <h2 className="mt-6 text-2xl font-medium tracking-tight">
-                A little more room for your college years.
+                About this home
               </h2>
-              <p className="mt-3 leading-relaxed text-muted">
-                A bright, single-story home in Anholm with a
-                shared living room, sunny backyard and room for
-                a dining table. A bike-friendly route connects
-                to campus and downtown.
+              <p className="mt-3 whitespace-pre-line leading-relaxed text-muted">
+                {listing.description}
               </p>
-              <div className="mt-6 flex flex-wrap gap-2">
-                <Bubble_text variant="Message">
-                  In-unit laundry
-                </Bubble_text>
-                <Bubble_text variant="Message">
-                  Private backyard
-                </Bubble_text>
-                <Bubble_text variant="Message">
-                  Dishwasher
-                </Bubble_text>
-                <Bubble_text variant="Message">
-                  Bike storage
-                </Bubble_text>
-              </div>
-            </div>
-            <ImportantInformation viewerRole="user" />
-            <ListingPricing {...listingPricing} />
+              {listing.amenities.length > 0 && (
+                <div className="mt-6 flex flex-wrap gap-2">
+                  {listing.amenities.map((amenity, index) => (
+                    <Bubble
+                      key={`${amenity}-${index}`}
+                      variant="Message">
+                      {amenity}
+                    </Bubble>
+                  ))}
+                </div>
+              )}
+            </section>
+            {information && (
+              <ImportantInformation information={information} />
+            )}
+            <ListingPricing
+              rentLabel="Monthly rent"
+              baseRent={rent}
+              availability={availability}
+              includedCosts={includedCosts}
+              separateCosts={separateCosts}
+              fees={fees}
+              note={details.costNotes}
+            />
             <ListingReviews
-              {...listingReviews}
+              averageRating={averageRating}
+              reviewCount={reviews.length}
+              reviews={reviews.map((review) => ({
+                id: String(review.id),
+                name: review.name,
+                residency:
+                  review.moveOutYear === null
+                    ? `Resident since ${review.moveInYear}`
+                    : review.moveInYear === review.moveOutYear
+                      ? `Lived here in ${review.moveInYear}`
+                      : `Lived here ${review.moveInYear}–${review.moveOutYear}`,
+                rating: review.rating,
+                title: review.title,
+                comment: review.comment,
+                budget: review.budget,
+                advice: review.advice
+              }))}
               action={
                 <Link
-                  href="/reviews"
-                  className="inline-flex h-10 items-center rounded-full bg-white px-4 text-sm font-medium ring-1 ring-line ring-inset transition-colors hover:bg-sand">
+                  href={`/reviews?listingId=${listing.id}`}
+                  className="rounded-full bg-ink px-4 py-2 text-sm font-medium text-white hover:bg-ink-soft">
                   Write a review
                 </Link>
               }
             />
           </div>
-
-          <aside className="lg:sticky lg:top-24">
-            <Listing_Summary />
+          <aside className="order-first lg:sticky lg:top-24 lg:order-none">
+            <ListingSummary
+              rent={rent}
+              availability={availability}
+              contactName={details.contactName}
+              role={details.role}
+              business={details.business}
+              email={details.email}
+              phone={details.phone}
+            />
           </aside>
         </div>
       </main>

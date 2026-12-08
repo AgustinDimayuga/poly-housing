@@ -17,6 +17,32 @@ export type Listing = {
   photo_paths?: string[];
 };
 
+type ListingDetails = {
+  title?: string;
+  propertyType?: string;
+  state?: string;
+  zip?: string;
+  leaseLength?: string;
+  residents?: string;
+  requirements?: string;
+  deposit?: string;
+  applicationFee?: string;
+  electricityEstimate?: string;
+  internetEstimate?: string;
+  insurance?: string;
+  recurring?: string;
+  costNotes?: string;
+  rentInclusions?: string[];
+  students?: boolean;
+  cosigners?: boolean;
+  flexible?: boolean;
+  contactName?: string;
+  role?: string;
+  business?: string;
+  email?: string;
+  phone?: string;
+};
+
 export async function getListings(): Promise<Listing[]> {
   const response = await fetch(
     `${process.env.API_URL}/listings/all`,
@@ -31,5 +57,24 @@ export async function getListings(): Promise<Listing[]> {
     );
   }
 
+  return response.json();
+}
+
+export async function getListing(
+  id: string
+): Promise<(Listing & { details?: ListingDetails }) | null> {
+  if (!/^[1-9]\d{0,9}$/.test(id) || Number(id) > 2147483647)
+    return null;
+  const response = await fetch(
+    `${process.env.API_URL}/listings/${id}`,
+    {
+      cache: "no-store"
+    }
+  );
+  if (response.status === 404) return null;
+  if (!response.ok)
+    throw new Error(
+      `Failed to load listing (${response.status})`
+    );
   return response.json();
 }
