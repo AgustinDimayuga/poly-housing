@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import Icon from "./icon-glyph";
 import { number } from "./data";
+import BookmarkButton from "../saved/bookmark-button";
 
 import type { Listing } from "../../listings/listings";
 import { formatDate, listingHref } from "../../listings/format";
@@ -19,8 +20,7 @@ const placeholderPhotos = [
     `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=900&q=80`
 );
 
-export default function ListingCard({listing}: {listing: Listing}) {
-  const title = `${listing.bedroom} bed ${listing.type}`;
+export default function ListingCard({listing, saved = false}: {listing: Listing; saved?: boolean}) {
   const photo = listing.photo_paths?.length
     ? `/api/listing-photos/${listing.id}/0`
     : placeholderPhotos[listing.id % placeholderPhotos.length];
@@ -35,13 +35,12 @@ export default function ListingCard({listing}: {listing: Listing}) {
           sizes="(max-width: 540px) 100vw, (max-width: 1100px) 45vw, 30vw"
           className="object-cover transition-transform duration-700 group-hover:scale-105"
         />
-        <button
-          type="button"
-          disabled
-          aria-label={`Save ${title}`}
-          className="glass absolute top-3 right-3 z-10 grid size-9 place-items-center rounded-full text-ink">
-          <Icon name="bookmark" className="size-4" />
-        </button>
+        <BookmarkButton
+          listingId={listing.id}
+          address={listing.address}
+          saved={saved}
+          className="absolute top-3 right-3 z-10"
+        />
         <span className="glass absolute bottom-3 left-3 rounded-full px-3 py-1 text-[11px] font-medium text-ink">
           Students welcome
         </span>

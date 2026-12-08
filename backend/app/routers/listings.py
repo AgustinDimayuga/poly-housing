@@ -3,9 +3,10 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 import sqlalchemy
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Path
 from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import JSON
+from sqlalchemy.engine import RowMapping
 
 from app import db
 from app.model import TokenData
@@ -247,27 +248,7 @@ def get_listings():
             .all()
         )
 
-        return [
-            Listing(
-                id=listing["id"],
-                posterId=listing["poster_id"],
-                campus=listing["campus"],
-                city=listing["city"],
-                type=listing["type"],
-                bedroom=listing["bedroom"],
-                bathroom=listing["bathroom"],
-                square_ft=listing["square_ft"],
-                monthly_price=listing["price_monthly"],
-                available_from=listing["available_from"],
-                available_to=listing["available_to"],
-                status=listing["status"],
-                address=listing["address"],
-                description=listing["description"],
-                amenities=listing["amenities"],
-                photo_paths=(listing["posting_details"] or {}).get("photoPaths", []),
-            )
-            for listing in listings
-        ]
+        return [listing_from_row(listing) for listing in listings]
 
 
 # neeed to discuss how months will be handled to fiz query1
@@ -323,27 +304,87 @@ def search_listings(
             connection.execute(sqlalchemy.text(query), query_params).mappings().all()
         )
 
-        return [
-            Listing(
-                id=listing["id"],
-                posterId=listing["poster_id"],
-                campus=listing["campus"],
-                city=listing["city"],
-                type=listing["type"],
-                bedroom=listing["bedroom"],
-                bathroom=listing["bathroom"],
-                square_ft=listing["square_ft"],
-                monthly_price=listing["price_monthly"],
-                available_from=listing["available_from"],
-                available_to=listing["available_to"],
-                status=listing["status"],
-                address=listing["address"],
-                description=listing["description"],
-                amenities=listing["amenities"],
-                photo_paths=(listing["posting_details"] or {}).get("photoPaths", []),
-            )
-            for listing in listings
-        ]
+        return [listing_from_row(listing) for listing in listings]
+
+
+def listing_from_row(listing: RowMapping) -> Listing:
+    return Listing(
+        id=listing["id"],
+        posterId=listing["poster_id"],
+        campus=listing["campus"],
+        city=listing["city"],
+        type=listing["type"],
+        bedroom=listing["bedroom"],
+        bathroom=listing["bathroom"],
+        square_ft=listing["square_ft"],
+        monthly_price=listing["price_monthly"],
+        available_from=listing["available_from"],
+        available_to=listing["available_to"],
+        status=listing["status"],
+        address=listing["address"],
+        description=listing["description"],
+        amenities=listing["amenities"],
+        photo_paths=(listing["posting_details"] or {}).get("photoPaths", []),
+    )
+
+
+@router.get("/saved", response_model=list[Listing])
+def get_saved_listings(token: Annotated[TokenData, Depends(get_token_data)]):
+    with db.engine.connect() as connection:
+        rows = connection.execute(
+            sqlalchemy.text("""
+                SELECT listing.*, campus.campus
+                FROM saved_listings
+                JOIN listing ON listing.id = saved_listings.listing_id
+                JOIN campus ON campus.id = listing.campus
+                WHERE saved_listings.user_id = :user_id
+                ORDER BY saved_listings.saved_at DESC, listing.id DESC
+            """),
+            {"user_id": token.sub},
+        ).mappings()
+        return [listing_from_row(row) for row in rows]
+
+
+@router.put("/saved/{listing_id}", status_code=204)
+def save_listing(
+    listing_id: Annotated[int, Path(gt=0, le=2147483647)],
+    token: Annotated[TokenData, Depends(get_token_data)],
+) -> None:
+    params = {"user_id": token.sub, "listing_id": listing_id}
+    with db.engine.begin() as connection:
+        exists = connection.execute(
+            sqlalchemy.text("""
+                SELECT listing.id FROM listing CROSS JOIN users
+                WHERE listing.id = :listing_id AND users.id = :user_id
+                FOR KEY SHARE
+            """),
+            params,
+        ).scalar_one_or_none()
+        if exists is None:
+            raise HTTPException(404, "Listing or account not found.")
+        connection.execute(
+            sqlalchemy.text("""
+                INSERT INTO saved_listings (user_id, listing_id)
+                VALUES (:user_id, :listing_id)
+                ON CONFLICT (user_id, listing_id) DO NOTHING
+            """),
+            params,
+        )
+
+
+@router.delete("/saved/{listing_id}", status_code=204)
+def remove_saved_listing(
+    listing_id: Annotated[int, Path(gt=0, le=2147483647)],
+    token: Annotated[TokenData, Depends(get_token_data)],
+) -> None:
+    with db.engine.begin() as connection:
+        connection.execute(
+            sqlalchemy.text("""
+                DELETE FROM saved_listings
+                WHERE user_id = :user_id AND listing_id = :listing_id
+            """),
+            {"user_id": token.sub, "listing_id": listing_id},
+        )
 
 
 @router.get("/{listing_id}", response_model=ListingDetail)

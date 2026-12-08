@@ -9,8 +9,10 @@ import ListingPricing from "../components/listing/pricing";
 import ListingReviews from "../components/listing/reviews";
 import ListingSummary from "../components/listing/summary";
 import Title from "../components/listing/titles";
+import BookmarkButton from "../components/saved/bookmark-button";
 import { formatDate, formatPrice } from "../listings/format";
 import { getListing } from "../listings/listings";
+import { getSavedListings } from "../saved/listings";
 import { requireUser } from "../shared/auth";
 
 type PublicReview = {
@@ -36,10 +38,12 @@ export default async function ListingPage({
   await requireUser();
   const listing = await getListing(listingId);
   if (!listing) notFound();
-  const response = await fetch(
-    `${process.env.API_URL}/reviews/${listing.id}`,
-    { cache: "no-store" }
-  );
+  const [response, savedListings] = await Promise.all([
+    fetch(`${process.env.API_URL}/reviews/${listing.id}`, {
+      cache: "no-store"
+    }),
+    getSavedListings()
+  ]);
   if (!response.ok)
     throw new Error("Could not load listing reviews.");
   const reviews: PublicReview[] = await response.json();
@@ -164,11 +168,21 @@ export default async function ListingPage({
               <Bubble variant="Message">{availability}</Bubble>
             </div>
           </div>
-          <Link
-            href="#listing-reviews-title"
-            className="inline-flex h-11 items-center rounded-full bg-ink px-5 text-sm font-medium text-white hover:bg-ink-soft">
-            Read reviews
-          </Link>
+          <div className="flex items-center gap-3">
+            <BookmarkButton
+              key={listing.id}
+              listingId={listing.id}
+              address={listing.address}
+              saved={savedListings.some(
+                (saved) => saved.id === listing.id
+              )}
+            />
+            <Link
+              href="#listing-reviews-title"
+              className="inline-flex h-11 items-center rounded-full bg-ink px-5 text-sm font-medium text-white hover:bg-ink-soft">
+              Read reviews
+            </Link>
+          </div>
         </div>
 
         {photos.length > 0 && (

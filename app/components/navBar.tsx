@@ -5,7 +5,8 @@ import NavShell from "./nav/nav-shell";
 const links = [
   { label: "Find housing", href: "/listings", authOnly: true },
   { label: "Subleases", href: "/subleasings", authOnly: true },
-  { label: "List a home", href: "/posting", authOnly: true }
+  { label: "List a home", href: "/posting", authOnly: true },
+  {label: "Saved", href: "/saved",authOnly:true}
 ];
 
 export async function NavBar() {

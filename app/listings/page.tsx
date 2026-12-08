@@ -5,6 +5,7 @@ import Icon from "../components/browse-listings/icon-glyph";
 import ListingCard from "../components/browse-listings/listing-card";
 import SearchBar from "../components/browse-listings/search-bar";
 import Preferences from "../components/browse-listings/preferences";
+import { getSavedListings } from "../saved/listings";
 import { requireUser } from "../shared/auth";
 
 import { filterListingsfilters } from "./navbar";
@@ -22,15 +23,16 @@ const PAGE_SIZE = 12;
 
 
 export default async function BrowseListingsPage({searchParams,} : { searchParams : SearchParams}) {
-  const user = await requireUser(); // logged-out users get sent to /login
+  await requireUser(); // logged-out users get sent to /login
    const sp = await searchParams;
 
-   const listings = await filterListingsfilters({
+   const [listings, savedListings] = await Promise.all([filterListingsfilters({
     maxPrice: sp.max_price ? Number(sp.max_price) : undefined,
     bedrooms: sp.bedrooms ? Number(sp.bedrooms) : undefined,
     moveIn: sp.move_in || undefined,
     search: sp.search || undefined,
-  }); // fetch all listings from the API
+  }), getSavedListings()]);
+  const savedIds = new Set(savedListings.map((listing) => listing.id));
 
     // ...inside the component, after fetching listings:
   const total = listings.length;
@@ -117,7 +119,7 @@ export default async function BrowseListingsPage({searchParams,} : { searchParam
 
             <div className="mt-6 grid grid-cols-1 gap-5 min-[540px]:grid-cols-2 xl:grid-cols-3">
               {visible.map((listing) => (
-                <ListingCard key={listing.id} listing={listing} />
+                <ListingCard key={listing.id} listing={listing} saved={savedIds.has(listing.id)} />
               ))}
             </div>
             {totalPages > 1 && (
