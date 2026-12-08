@@ -1,37 +1,5 @@
 @import "tailwindcss";
 
-<<<<<<< HEAD
-/* :root {
-  --background: #ffffff;
-  --foreground: #171717;
-} */
-
-@theme inline {
-  --color-poly-green-light :#F7F7F2;
-  --color-poly-green-dark:  #24634C;
-  --color-border-inputs: #DDE3DB;
-  --color-under-input: #6D7770;
-  --color-green-button-click: #023020;
-  --color-mini-labels: #EAF1E9;
-  --color-signup-title-green: #20382F;
-  --font-inter: "Inter", sans-serif;
-
-}
-
-
-/* @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #ffffff ;
-    --foreground: #ededed;
-  }
-} */
-
-/* body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-} */
-=======
 /*
   Poly Housing design system.
   Warm paper surfaces, ink-black pill actions, deep Cal Poly green as the
@@ -194,4 +162,3 @@
     scroll-behavior: auto !important;
   }
 }
->>>>>>> 0b03238028a5d5a9d71ddd6e09b0a0b897422068

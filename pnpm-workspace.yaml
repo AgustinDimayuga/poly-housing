@@ -1,7 +1,4 @@
 allowBuilds:
-<<<<<<< HEAD
-=======
-  '@parcel/watcher': true
->>>>>>> 0b03238028a5d5a9d71ddd6e09b0a0b897422068
+  "@parcel/watcher": true
   sharp: false
   unrs-resolver: false

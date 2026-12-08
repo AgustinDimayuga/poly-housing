@@ -1,21 +1,3 @@
-<<<<<<< HEAD
-export default function Footer() {
-  return (
-    <footer className="border-t border-border-inputs">
-      <div className="mx-auto flex max-w-[1320px] flex-col justify-between gap-4 px-5 py-6 text-[11px] text-under-input sm:flex-row sm:px-8 lg:px-10">
-        <p>
-          PolyHousing · Off-campus housing for Cal Poly students
-        </p>
-        <div className="flex flex-wrap gap-5">
-          {[
-            "Help center",
-            "Community guidelines",
-            "Privacy"
-          ].map((label) => (
-            <span key={label}>{label}</span>
-          ))}
-        </div>
-=======
 import Link from "next/link";
 import Logo from "../nav/logo";
 
@@ -92,7 +74,6 @@ export default function Footer() {
             35.3050° N, 120.6625° W
           </p>
         </div>
->>>>>>> 0b03238028a5d5a9d71ddd6e09b0a0b897422068
       </div>
     </footer>
   );
