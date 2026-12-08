@@ -6,7 +6,7 @@ import { number } from "./data";
 import type { Listing } from "../../listings/listings";
 import { formatDate } from "../../listings/format";
 
-// The API doesn't return photos yet, so each card gets a stand-in photo by id.
+// Older listings without uploads use a stand-in photo by id.
 const placeholderPhotos = [
   "1570129477492-45c003edd2be",
   "1600585154340-be6161a56a0c",
@@ -21,7 +21,9 @@ const placeholderPhotos = [
 
 export default function ListingCard({listing}: {listing: Listing}) {
   const title = `${listing.bedroom} bed ${listing.type}`;
-  const photo = placeholderPhotos[listing.id % placeholderPhotos.length];
+  const photo = listing.photo_paths?.length
+    ? `/api/listing-photos/${listing.id}/0`
+    : placeholderPhotos[listing.id % placeholderPhotos.length];
   return (
     <article className="group surface relative flex flex-col overflow-hidden p-2 transition-transform duration-300 ">
       <div className="relative aspect-[4/3] overflow-hidden rounded-[1.25rem] bg-sand">

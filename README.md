@@ -20,6 +20,18 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Listing photos
+
+Set these server-side variables in `.env.local` at the repository root, then restart Next.js. Set the same variables in your hosting environment when deploying.
+
+```dotenv
+SUPABASE_URL=https://your-project-ref.supabase.co
+SUPABASE_STORAGE_BUCKET=your-bucket-name
+SUPABASE_SECRET_KEY=your-server-side-secret-key
+```
+
+Use an existing Supabase Storage bucket that accepts JPEG and PNG uploads up to 10 MB each. The app uses signed URLs to show photos from private buckets to signed-in users. Keep the secret key out of source control and browser environment variables. The first photo becomes the listing cover.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

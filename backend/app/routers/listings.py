@@ -4,7 +4,7 @@ from uuid import UUID
 
 import sqlalchemy
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import JSON
 
 from app import db
@@ -34,6 +34,15 @@ class ListingFields(BaseModel):
 class Listing(ListingFields):
     id: int | None = None
     posterId: int
+    photo_paths: list[str] = Field(default_factory=list)
+
+
+PhotoKey = Annotated[
+    str,
+    StringConstraints(
+        pattern=r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png)$"
+    ),
+]
 
 
 class PublishListing(ListingFields):
@@ -41,6 +50,7 @@ class PublishListing(ListingFields):
     status: Literal["SHOWING"]
     publish_key: UUID
     posting_details: dict[str, str | bool | list[str]]
+    photo_keys: list[PhotoKey] = Field(default_factory=list, max_length=10)
 
 
 class Update_listing(BaseModel):
@@ -60,7 +70,7 @@ class Update_listing(BaseModel):
 @router.post("/", response_model=Listing)
 def create_listing(listing: Listing) -> Listing:
     listing_id = insert_listing(listing, listing.posterId)
-    return listing.model_copy(update={"id": listing_id})
+    return listing.model_copy(update={"id": listing_id, "photo_paths": []})
 
 
 @router.post("/publish")
@@ -71,11 +81,19 @@ def publish_listing(
     confirmations = ("students", "authorized", "guidelines")
     if not all(listing.posting_details.get(key) is True for key in confirmations):
         raise HTTPException(
-            status_code=422, detail="Confirm the listing requirements before publishing."
+            status_code=422,
+            detail="Confirm the listing requirements before publishing.",
         )
-    listing_id = insert_listing(
-        listing, token.sub, listing.publish_key, listing.posting_details
-    )
+    if len(set(listing.photo_keys)) != len(listing.photo_keys):
+        raise HTTPException(status_code=422, detail="Listing photos must be unique.")
+    details = {
+        **listing.posting_details,
+        "photoPaths": [
+            f"listings/{token.sub}/{listing.publish_key}/{key}"
+            for key in listing.photo_keys
+        ],
+    }
+    listing_id = insert_listing(listing, token.sub, listing.publish_key, details)
     return {"id": listing_id}
 
 
@@ -203,6 +221,7 @@ def get_listings():
                 address=listing["address"],
                 description=listing["description"],
                 amenities=listing["amenities"],
+                photo_paths=(listing["posting_details"] or {}).get("photoPaths", []),
             )
             for listing in listings
         ]
@@ -278,6 +297,7 @@ def search_listings(
                 address=listing["address"],
                 description=listing["description"],
                 amenities=listing["amenities"],
+                photo_paths=(listing["posting_details"] or {}).get("photoPaths", []),
             )
             for listing in listings
         ]
@@ -316,6 +336,7 @@ def get_listing(listing_id: int):
             address=listing.address,
             description=listing.description,
             amenities=listing.amenities,
+            photo_paths=(listing.posting_details or {}).get("photoPaths", []),
         )
 
 

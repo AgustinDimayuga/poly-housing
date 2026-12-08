@@ -10,12 +10,20 @@ import {
   type FormEvent
 } from "react";
 import { formatDate, formatPrice } from "../../listings/format";
-import { publishListing } from "../../posting/actions";
+import {
+  prepareListingPhotoUploads,
+  publishListing
+} from "../../posting/actions";
 import {
   amenities,
   propertyTypes,
   rentInclusions
 } from "../../posting/fields";
+import {
+  MAX_PHOTO_BYTES,
+  MAX_POSTING_PHOTOS,
+  photoExtension
+} from "../../posting/photo-files";
 import Bubble from "../bubble";
 import Button from "../button";
 import Textarea from "../textarea";
@@ -29,7 +37,12 @@ import {
 
 const textareaClass = "min-h-28";
 
-type Photo = { src: string; name: string };
+type Photo = {
+  src: string;
+  name: string;
+  file: File;
+  key: string;
+};
 
 export default function CreatePostingForm() {
   const [values, setValues] = useState<Record<string, string>>(
@@ -66,9 +79,44 @@ export default function CreatePostingForm() {
     setPublishError("");
     try {
       publishKey.current ??= crypto.randomUUID();
+      if (photos.length > 0) {
+        const prepared = await prepareListingPhotoUploads(
+          publishKey.current,
+          photos.map(({ key, file }) => ({
+            key,
+            type: file.type,
+            size: file.size
+          }))
+        );
+        if (!prepared.uploads) {
+          setPublishError(prepared.error);
+          return;
+        }
+        for (const [
+          index,
+          { url }
+        ] of prepared.uploads.entries()) {
+          if (url) {
+            const file = photos[index].file;
+            const response = await fetch(url, {
+              method: "PUT",
+              headers: { "Content-Type": file.type },
+              body: file,
+              signal: AbortSignal.timeout(120_000)
+            }).catch(() => null);
+            if (!response?.ok) {
+              setPublishError(
+                `Couldn't upload ${file.name}. Try publishing again.`
+              );
+              return;
+            }
+          }
+        }
+      }
       const result = await publishListing(
         formData,
-        publishKey.current
+        publishKey.current,
+        photos.map(({ key }) => key)
       );
       if ("id" in result) setListingId(result.id);
       else setPublishError(result.error);
@@ -124,27 +172,36 @@ export default function CreatePostingForm() {
   }
 
   function addPhotos(files: FileList) {
-    const added = Array.from(files)
-      .filter(
-        (file) =>
-          ["image/jpeg", "image/png"].includes(file.type) &&
-          file.size <= 10 * 1024 * 1024
-      )
+    if (publishingRef.current) return;
+    const valid = Array.from(files).filter(
+      (file) =>
+        photoExtension(file.type) &&
+        file.size > 0 &&
+        file.size <= MAX_PHOTO_BYTES
+    );
+    const added = valid
+      .slice(0, MAX_POSTING_PHOTOS - photos.length)
       .map((file) => {
         const src = URL.createObjectURL(file);
         photoUrls.current.add(src);
-        return { src, name: file.name };
+        return {
+          src,
+          name: file.name,
+          file,
+          key: `${crypto.randomUUID()}.${photoExtension(file.type)}`
+        };
       });
 
     setPhotoError(
       added.length === files.length
         ? ""
-        : "Choose JPG or PNG photos up to 10 MB each."
+        : "Choose up to 10 JPG or PNG photos, each 10 MB or less."
     );
     setPhotos((current) => [...current, ...added]);
   }
 
   function removePhoto(src: string) {
+    if (publishingRef.current) return;
     URL.revokeObjectURL(src);
     photoUrls.current.delete(src);
     setPhotos((current) =>
@@ -477,8 +534,8 @@ export default function CreatePostingForm() {
 
           <Section title="Photos">
             <p className="text-sm leading-relaxed text-muted">
-              Add photos for your preview. Published listings
-              currently use a placeholder photo.
+              Photos upload when you publish. The first photo
+              becomes your listing cover.
             </p>
             {photos.length > 0 && (
               <div className="grid grid-cols-3 gap-3">
@@ -501,6 +558,7 @@ export default function CreatePostingForm() {
                     )}
                     <button
                       type="button"
+                      disabled={publishing}
                       aria-label={`Remove ${photo.name}`}
                       onClick={() => removePhoto(photo.src)}
                       className="glass absolute top-2 right-2 grid size-7 place-items-center rounded-full">
@@ -522,14 +580,15 @@ export default function CreatePostingForm() {
                   name="upload"
                   className="size-6 shrink-0 text-brand"
                 />
-                Drag photos here or choose files · JPG or PNG,
-                up to 10 MB each
+                Drag or choose up to 10 JPG or PNG photos, 10 MB
+                each
               </p>
               <input
                 id="posting-photos"
                 type="file"
                 accept="image/jpeg,image/png"
                 multiple
+                disabled={publishing}
                 className="peer sr-only"
                 onChange={(event) => {
                   if (event.currentTarget.files)

@@ -14,6 +14,7 @@ export type Listing = {
   address: string;
   description: string;
   amenities: string[];
+  photo_paths?: string[];
 };
 
 export async function getListings(): Promise<Listing[]> {
