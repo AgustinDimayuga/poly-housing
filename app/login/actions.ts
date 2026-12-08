@@ -47,7 +47,11 @@ export async function login(
     maxAge: 60 * 60 * 24 * 30 // ✅ 30 days
   });
 
+<<<<<<< HEAD
   redirect("/"); // must be outside any try/catch
+=======
+  redirect("/listings"); // must be outside any try/catch
+>>>>>>> 0b03238028a5d5a9d71ddd6e09b0a0b897422068
 }
 export async function logout() {
   (await cookies()).delete("session");

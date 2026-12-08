@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 'use client'
 
 import Image from "next/image";
@@ -218,5 +219,28 @@ export default function Home() {
 
       </form>
     </div>
+=======
+import Footer from "./components/browse-listings/footer";
+import Costs from "./components/home/costs";
+import Cta from "./components/home/cta";
+import Hero from "./components/home/hero";
+import Intro from "./components/home/intro";
+import PerksRail from "./components/home/perks-rail";
+import SmoothScroll from "./components/home/smooth-scroll";
+import Steps from "./components/home/steps";
+
+export default function HeroPage() {
+  return (
+    <>
+      <SmoothScroll />
+      <Hero />
+      <Intro />
+      <PerksRail />
+      <Costs />
+      <Steps />
+      <Cta />
+      <Footer />
+    </>
+>>>>>>> 0b03238028a5d5a9d71ddd6e09b0a0b897422068
   );
 }

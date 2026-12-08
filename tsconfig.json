@@ -13,6 +13,10 @@
     "isolatedModules": true,
     "jsx": "react-jsx",
     "incremental": true,
+<<<<<<< HEAD
+=======
+    "types": ["jest", "node"],
+>>>>>>> 0b03238028a5d5a9d71ddd6e09b0a0b897422068
     "plugins": [
       {
         "name": "next"
@@ -21,6 +25,10 @@
     "paths": {
       "@/*": ["./*"]
     }
+<<<<<<< HEAD
+=======
+
+>>>>>>> 0b03238028a5d5a9d71ddd6e09b0a0b897422068
   },
   "include": [
     "next-env.d.ts",

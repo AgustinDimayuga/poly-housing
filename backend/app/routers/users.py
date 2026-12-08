@@ -84,7 +84,17 @@ def get_creds(user: LoginCreds):
                 """
             ),
             [{"username": email}]
+<<<<<<< HEAD
         ).one()
+=======
+        ).one_or_none()
+
+        if creds is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="email not found"
+            )
+>>>>>>> 0b03238028a5d5a9d71ddd6e09b0a0b897422068
 
         if creds.password != password:
             raise HTTPException(
@@ -93,5 +103,8 @@ def get_creds(user: LoginCreds):
             )
 
         return "success"
+<<<<<<< HEAD
 
 
+=======
+>>>>>>> 0b03238028a5d5a9d71ddd6e09b0a0b897422068

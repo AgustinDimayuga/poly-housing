@@ -46,3 +46,14 @@ __pycache__/
 *.py[cod]
 .venv/
 .ruff_cache/
+<<<<<<< HEAD
+=======
+
+# Playwright
+node_modules/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/
+>>>>>>> 0b03238028a5d5a9d71ddd6e09b0a0b897422068

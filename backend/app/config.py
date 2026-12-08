@@ -10,6 +10,11 @@ class Settings(BaseSettings):
 
     database_url: str
     cors_origins: str = "http://localhost:3000"
+<<<<<<< HEAD
+=======
+    secret_key: str
+    algorithm: str
+>>>>>>> 0b03238028a5d5a9d71ddd6e09b0a0b897422068
 
     @property
     def cors_origin_list(self) -> list[str]:

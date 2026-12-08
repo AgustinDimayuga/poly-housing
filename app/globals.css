@@ -1,5 +1,6 @@
 @import "tailwindcss";
 
+<<<<<<< HEAD
 /* :root {
   --background: #ffffff;
   --foreground: #171717;
@@ -30,3 +31,167 @@
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 } */
+=======
+/*
+  Poly Housing design system.
+  Warm paper surfaces, ink-black pill actions, deep Cal Poly green as the
+  brand color and a gold accent for highlighted words.
+
+  The legacy token names (poly-green-*, border-inputs, under-input, ...) are
+  kept and remapped so every page picks up the new palette.
+*/
+@theme inline {
+  /* core palette */
+  --color-paper: #f5f3ee;
+  --color-sand: #ece9e1;
+  --color-ink: #121412;
+  --color-ink-soft: #2a2d2a;
+  --color-muted: #6b6f69;
+  --color-line: #e3dfd6;
+  --color-forest: #0f2a21;
+  --color-forest-deep: #0a1d17;
+  --color-brand: #1f5a43;
+  --color-accent: #c8962e;
+
+  /* legacy names, remapped */
+  --color-poly-green-light: var(--color-paper);
+  --color-poly-green-dark: var(--color-brand);
+  --color-border-inputs: var(--color-line);
+  --color-under-input: var(--color-muted);
+  --color-green-button-click: #000000;
+  --color-mini-labels: var(--color-sand);
+  --color-signup-title-green: var(--color-ink);
+
+  /* hero page names that were never defined */
+  --color-charcoal: var(--color-ink);
+  --color-linen: var(--color-paper);
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-serif: var(--font-instrument-serif), ui-serif, Georgia, serif;
+  --font-inter: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-card: 1.75rem;
+
+  --animate-ken-burns: ken-burns 24s ease-out both;
+  --animate-marquee: marquee 60s linear infinite;
+  --animate-fade-up: fade-up 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+
+  @keyframes ken-burns {
+    from {
+      transform: scale(1.12);
+    }
+    to {
+      transform: scale(1);
+    }
+  }
+
+  @keyframes marquee {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(24px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+/* page container: 16px gutter on phones, wider on desktop */
+@utility shell {
+  width: 100%;
+  max-width: 1400px;
+  margin-inline: auto;
+  padding-inline: 1rem;
+  @media (width >= 40rem) {
+    padding-inline: 2rem;
+  }
+  @media (width >= 64rem) {
+    padding-inline: 3rem;
+  }
+}
+
+/* small uppercase label above headings */
+@utility eyebrow {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+/* rounded white card used across pages */
+@utility surface {
+  border-radius: var(--radius-card);
+  background: #ffffff;
+  box-shadow:
+    0 1px 0 rgb(18 20 18 / 0.04),
+    0 12px 32px -18px rgb(18 20 18 / 0.18);
+}
+
+/* frosted glass pill used in the nav */
+@utility glass {
+  background: rgb(255 255 255 / 0.7);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+}
+
+@utility glass-dark {
+  background: rgb(18 20 18 / 0.35);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  /* Lenis drives scrolling on the home page; native smoothing would fight it */
+  html.lenis {
+    scroll-behavior: auto;
+  }
+
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01", "cv11";
+  }
+
+  ::selection {
+    background: var(--color-brand);
+    color: #ffffff;
+  }
+
+  input,
+  select,
+  textarea {
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
+>>>>>>> 0b03238028a5d5a9d71ddd6e09b0a0b897422068

@@ -15,10 +15,17 @@ export default function ImportantInformation({
   return (
     <section
       aria-labelledby="important-information-title"
+<<<<<<< HEAD
       className="bg-white rounded-2xl border border-border-inputs p-6">
       <h2
         id="important-information-title"
         className="text-xl font-bold">
+=======
+      className="surface p-6 md:p-8">
+      <h2
+        id="important-information-title"
+        className="text-2xl font-medium tracking-tight">
+>>>>>>> 0b03238028a5d5a9d71ddd6e09b0a0b897422068
         Important information
       </h2>
       {viewerRole === "realtor" ? (
@@ -34,7 +41,11 @@ export default function ImportantInformation({
           </Textarea>
         </div>
       ) : (
+<<<<<<< HEAD
         <p className="mt-3 text-sm leading-relaxed text-under-input whitespace-pre-line">
+=======
+        <p className="mt-3 leading-relaxed text-muted whitespace-pre-line">
+>>>>>>> 0b03238028a5d5a9d71ddd6e09b0a0b897422068
           {information}
         </p>
       )}

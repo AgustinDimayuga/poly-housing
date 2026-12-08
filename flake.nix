@@ -41,6 +41,10 @@
 
                 # psql client for the Docker Postgres
                 postgresql_17
+<<<<<<< HEAD
+=======
+                supabase-cli
+>>>>>>> 0b03238028a5d5a9d71ddd6e09b0a0b897422068
 
                 git
                 jq

@@ -26,4 +26,10 @@ async def read_users_me(
         ).one_or_none()
         if not user:
             raise HTTPException(status_code=404, detail="Could not fine user")
+<<<<<<< HEAD
         return User(id=current_token_data.sub, name=user.name, email=user.email, role=user.role)
+=======
+        return User(
+            id=current_token_data.sub, name=user.name, email=user.email, role=user.role
+        )
+>>>>>>> 0b03238028a5d5a9d71ddd6e09b0a0b897422068

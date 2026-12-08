@@ -1,0 +1,89 @@
+name: CI Testing
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: polyhousing
+          POSTGRES_PASSWORD: polyhousing
+          POSTGRES_DB: polyhousing
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U polyhousing -d
+          polyhousing" --health-interval 5s --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm lint
+
+      - run: pnpm build
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: false
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: uv sync --locked
+
+      - name: Configure backend environment
+        working-directory: backend
+        run: |
+          cat > .env <<EOF
+          DATABASE_URL=postgresql+psycopg://polyhousing:polyhousing@localhost:5432/polyhousing
+          CORS_ORIGINS=http://localhost:3000
+          SECRET_KEY=ci-test-secret-key-not-for-production
+          ALGORITHM=HS256
+          EOF
+
+      - name: Run database migrations
+        working-directory: backend
+        run: uv run alembic upgrade fed2b9f04a50
+
+      - name: Start backend API
+        working-directory: backend
+        run: |
+          nohup uv run uvicorn app.main:app --host 127.0.0.1 --port 8000 > /tmp/backend.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:8000/api/health > /dev/null && exit 0
+            sleep 1
+          done
+          echo "Backend failed to start:" && cat /tmp/backend.log && exit 1
+
+      - name: Seed data required by the test suite
+        working-directory: backend
+        run: |
+          uv run python -c "
+          import sqlalchemy
+          from app.db import engine
+          with engine.begin() as conn:
+              conn.execute(sqlalchemy.text(\"INSERT INTO campus (campus) VALUES ('calpoly')\"))
+          "
+          curl -sf -X POST http://127.0.0.1:8000/auth/users \
+            -H "Content-Type: application/json" \
+            -d '{"role":"LANDLORD","name":"CI Seed Landlord","email":"ci-seed@polyhousing.test","password":"ci-seed-password-123"}'
+
+      - run: pnpm test
