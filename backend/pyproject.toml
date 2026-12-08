@@ -12,6 +12,7 @@ dependencies = [
     "pwdlib[argon2]>=0.2",
     "pyjwt>=2.15.1",
     "resend>=2.57.0",
+    "python-dotenv>=1.2.4",
 ]
 
 [dependency-groups]

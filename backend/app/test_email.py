@@ -1,7 +1,7 @@
 from app.email_service import send_email
 
 send_email(
-    to="miguel.mmedina2006@gmail.com",
-    subject="Poly Housing Test",
-    html="<h1>It works!</h1><p>Your email service is ready.</p>",
+    to="agustindimayuga@gmail.com",
+    subject="Diddy Part",
+    html="<h1>It works!</h1><p>Diddy Party at Your saved Listing Come Check it out!!</p>",
 )

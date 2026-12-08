@@ -1032,6 +1032,7 @@ dependencies = [
     { name = "pwdlib", extra = ["argon2"] },
     { name = "pydantic-settings" },
     { name = "pyjwt" },
+    { name = "python-dotenv" },
     { name = "resend" },
     { name = "sqlalchemy" },
 ]
@@ -1049,6 +1050,7 @@ requires-dist = [
     { name = "pwdlib", extras = ["argon2"], specifier = ">=0.2" },
     { name = "pydantic-settings", specifier = ">=2.4" },
     { name = "pyjwt", specifier = ">=2.15.1" },
+    { name = "python-dotenv", specifier = ">=1.2.4" },
     { name = "resend", specifier = ">=2.57.0" },
     { name = "sqlalchemy", specifier = ">=2.0" },
 ]
