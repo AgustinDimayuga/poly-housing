@@ -1,10 +1,10 @@
-import Image from "next/image";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import Bubble from "../components/bubble";
 import Footer from "../components/browse-listings/footer";
 import Icon from "../components/browse-listings/icon-glyph";
 import ImportantInformation from "../components/listing/important-information";
+import ListingPhotoGallery from "../components/listing/photo-gallery";
 import ListingPricing from "../components/listing/pricing";
 import ListingReviews from "../components/listing/reviews";
 import ListingSummary from "../components/listing/summary";
@@ -12,6 +12,7 @@ import Title from "../components/listing/titles";
 import BookmarkButton from "../components/saved/bookmark-button";
 import { formatDate, formatPrice } from "../listings/format";
 import { getListing } from "../listings/listings";
+import { getOwnReview } from "../reviews/review-draft";
 import { getSavedListings } from "../saved/listings";
 import { requireUser } from "../shared/auth";
 
@@ -38,12 +39,14 @@ export default async function ListingPage({
   await requireUser();
   const listing = await getListing(listingId);
   if (!listing) notFound();
-  const [response, savedListings] = await Promise.all([
-    fetch(`${process.env.API_URL}/reviews/${listing.id}`, {
-      cache: "no-store"
-    }),
-    getSavedListings()
-  ]);
+  const [response, savedListings, ownReview] =
+    await Promise.all([
+      fetch(`${process.env.API_URL}/reviews/${listing.id}`, {
+        cache: "no-store"
+      }),
+      getSavedListings(),
+      getOwnReview(listing.id)
+    ]);
   if (!response.ok)
     throw new Error("Could not load listing reviews.");
   const reviews: PublicReview[] = await response.json();
@@ -186,34 +189,12 @@ export default async function ListingPage({
         </div>
 
         {photos.length > 0 && (
-          <div
-            className="mt-8 grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-3"
-            aria-label="Listing photos">
-            {photos.map((path, index) => (
-              <div
-                key={path}
-                className={`relative aspect-[4/3] overflow-hidden rounded-[1.25rem] bg-sand md:rounded-[1.75rem] ${
-                  index === 0
-                    ? photos.length === 1
-                      ? "col-span-full max-h-[540px]"
-                      : "col-span-2 md:row-span-2 md:aspect-auto"
-                    : ""
-                }`}>
-                <Image
-                  src={`/api/listing-photos/${listing.id}/${index}`}
-                  alt={`Photo ${index + 1} of ${listing.address}`}
-                  fill
-                  unoptimized
-                  sizes={
-                    index === 0
-                      ? "(min-width: 768px) 50vw, 100vw"
-                      : "(min-width: 768px) 25vw, 50vw"
-                  }
-                  className="object-cover"
-                />
-              </div>
-            ))}
-          </div>
+          <ListingPhotoGallery
+            key={listing.id}
+            listingId={listing.id}
+            address={listing.address}
+            photoCount={photos.length}
+          />
         )}
 
         <div className="mt-8 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-8">
@@ -285,9 +266,10 @@ export default async function ListingPage({
               }))}
               action={
                 <Link
-                  href={`/reviews?listingId=${listing.id}`}
+                  href={`/reviews?listingId=${listing.id}${ownReview ? "&mode=edit" : ""}`}
+                  prefetch={false}
                   className="rounded-full bg-ink px-4 py-2 text-sm font-medium text-white hover:bg-ink-soft">
-                  Write a review
+                  {ownReview ? "Edit review" : "Write a review"}
                 </Link>
               }
             />

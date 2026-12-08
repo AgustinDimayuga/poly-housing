@@ -1,11 +1,13 @@
 "use server";
 
 import { cookies } from "next/headers";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { listingHref } from "../../listings/format";
 
 export async function postReview(
   listingId: number,
+  editing: boolean,
   _previousState: { error?: string },
   formData: FormData
 ): Promise<{ error?: string }> {
@@ -51,9 +53,9 @@ export async function postReview(
 
   try {
     const response = await fetch(
-      `${process.env.API_URL}/reviews/`,
+      `${process.env.API_URL}/reviews/${editing ? `${listingId}/mine` : ""}`,
       {
-        method: "POST",
+        method: editing ? "PUT" : "POST",
         headers: {
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/json"
@@ -73,6 +75,7 @@ export async function postReview(
           budget: text("budget"),
           advice: text("advice"),
           displayName: text("displayName"),
+          anonymous: checked("anonymous"),
           livedHere: true,
           guidelinesAccepted: true
         })
@@ -85,7 +88,11 @@ export async function postReview(
           "Your session expired. Sign in again to submit your review."
       };
     if (response.status === 404)
-      return { error: "This listing is no longer available." };
+      return {
+        error: editing
+          ? "Your review is no longer available."
+          : "This listing is no longer available."
+      };
     if (response.status === 409)
       return { error: "You already reviewed this listing." };
     if (response.status === 422)
@@ -103,5 +110,7 @@ export async function postReview(
         "The review service could not be reached. Try again."
     };
   }
+  revalidatePath("/listing");
+  revalidatePath("/reviews");
   redirect(`${listingHref(listingId)}#listing-reviews-title`);
 }

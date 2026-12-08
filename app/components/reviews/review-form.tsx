@@ -8,6 +8,7 @@ import {
 } from "react";
 import Link from "next/link";
 import { listingHref } from "../../listings/format";
+import type { ReviewDraft } from "../../reviews/review-draft";
 import Button from "../button";
 import Textbox from "../text";
 import Textarea from "../textarea";
@@ -34,13 +35,15 @@ function Section({
 function StarRating({
   label,
   name,
+  initialRating = 0,
   required = false
 }: {
   label: string;
   name: string;
+  initialRating?: number;
   required?: boolean;
 }) {
-  const [rating, setRating] = useState(0);
+  const [rating, setRating] = useState(initialRating);
   return (
     <fieldset className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2 first:mb-2 first:border-b first:border-border-inputs first:pb-4">
       <legend className="text-[13px]">
@@ -75,24 +78,47 @@ function StarRating({
             </svg>
           </label>
         ))}
+        {!required && rating > 0 && (
+          <button
+            type="button"
+            aria-label={`Clear ${label.toLowerCase()} rating`}
+            onClick={() => setRating(0)}
+            className="ml-2 px-2 text-xs hover:underline">
+            Clear
+          </button>
+        )}
       </div>
     </fieldset>
   );
 }
 
 export default function ReviewForm({
-  listingId
+  listingId,
+  initialReview = null
 }: {
   listingId: number;
+  initialReview?: ReviewDraft | null;
 }) {
+  const editing = initialReview !== null;
   const [state, formAction, isPending] = useActionState(
-    postReview.bind(null, listingId),
+    postReview.bind(null, listingId, editing),
     {}
   );
-  const [review, setReview] = useState("");
-  const [moveIn, setMoveIn] = useState("");
-  const [moveOut, setMoveOut] = useState("");
-  const [curResident, setCurResident] = useState(false);
+  const [review, setReview] = useState(
+    initialReview?.review ?? ""
+  );
+  const [moveIn, setMoveIn] = useState(
+    initialReview?.moveIn.slice(0, 7) ?? ""
+  );
+  const [moveOut, setMoveOut] = useState(
+    initialReview?.moveOut?.slice(0, 7) ?? ""
+  );
+  const [curResident, setCurResident] = useState(
+    initialReview !== null && initialReview.moveOut === null
+  );
+  const [anonymous, setAnonymous] = useState(
+    initialReview?.anonymous ?? false
+  );
 
   return (
     <form
@@ -152,7 +178,9 @@ export default function ReviewForm({
             <select
               id="arrangement"
               name="arrangement"
-              defaultValue="shared"
+              defaultValue={
+                initialReview?.arrangement ?? "shared"
+              }
               className={`${inputClass} appearance-none rounded-md border border-border-inputs bg-white font-normal`}>
               <option value="shared">
                 Shared home with roommates
@@ -166,6 +194,7 @@ export default function ReviewForm({
           <Textbox
             id="monthly-rent"
             name="monthlyRent"
+            defaultValue={initialReview?.rent}
             maxLength={100}
             className={inputClass}>
             Monthly rent you paid
@@ -178,28 +207,39 @@ export default function ReviewForm({
           <StarRating
             label="Overall experience"
             name="overallRating"
+            initialRating={initialReview?.overallRating}
             required
           />
           <StarRating
             label="Property condition"
             name="condRating"
+            initialRating={
+              initialReview?.condRating ?? undefined
+            }
           />
           <StarRating
             label="Landlord communication"
             name="landlordRating"
+            initialRating={
+              initialReview?.landlordRating ?? undefined
+            }
           />
           <StarRating
             label="Maintenance response"
             name="maintRating"
+            initialRating={
+              initialReview?.maintRating ?? undefined
+            }
           />
         </div>
       </Section>
 
-      <Section title="Write Review">
+      <Section title="Your review">
         <div className="flex flex-col gap-5">
           <Textbox
             id="review-title"
             name="title"
+            defaultValue={initialReview?.title}
             required
             maxLength={150}
             className={inputClass}>
@@ -210,6 +250,7 @@ export default function ReviewForm({
             name="review"
             required
             maxLength={2000}
+            value={review}
             onChange={(e) => setReview(e.target.value)}
             aria-describedby="review-help"
             className={`${inputClass} min-h-[96px] resize-y leading-[19px]`}>
@@ -224,6 +265,7 @@ export default function ReviewForm({
           <Textarea
             id="budget"
             name="budget"
+            defaultValue={initialReview?.budget}
             maxLength={2000}
             className={`${inputClass} min-h-[96px] resize-y leading-[19px]`}>
             Anything students should budget for?
@@ -231,6 +273,7 @@ export default function ReviewForm({
           <Textbox
             id="advice"
             name="advice"
+            defaultValue={initialReview?.advice}
             maxLength={500}
             className={inputClass}>
             Advice for the next residents (optional)
@@ -239,10 +282,31 @@ export default function ReviewForm({
       </Section>
 
       <Section title="How your review will appear">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <label className="mb-4 flex items-center gap-2">
+          <input
+            type="checkbox"
+            name="anonymous"
+            checked={anonymous}
+            onChange={(event) =>
+              setAnonymous(event.currentTarget.checked)
+            }
+            aria-describedby="review-anonymity-help"
+          />
+          Post anonymously
+        </label>
+        <p
+          id="review-anonymity-help"
+          className="mb-4 text-xs text-under-input">
+          Your review will appear under “Anonymous” when this is
+          selected.
+        </p>
+        <div
+          hidden={anonymous}
+          className="grid gap-4 sm:grid-cols-2">
           <Textbox
             id="display-name"
             name="displayName"
+            defaultValue={initialReview?.displayName}
             maxLength={80}
             placeholder="Resident"
             className={inputClass}>
@@ -258,6 +322,7 @@ export default function ReviewForm({
             <input
               type="checkbox"
               name="livedHere"
+              defaultChecked={editing}
               required
               className="mt-px"
             />
@@ -268,6 +333,7 @@ export default function ReviewForm({
             <input
               type="checkbox"
               name="guidelinesAccepted"
+              defaultChecked={editing}
               required
               className="mt-px"
             />
@@ -294,7 +360,11 @@ export default function ReviewForm({
               disabled={isPending}
               className="flex min-h-10 items-center gap-2 px-4 py-2.5 font-medium hover:bg-green-button-click focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-poly-green-dark">
               <Icon name="arrow" />
-              {isPending ? "Submitting…" : "Submit review"}
+              {isPending
+                ? "Saving…"
+                : editing
+                  ? "Update review"
+                  : "Submit review"}
             </Button>
           </div>
         </div>

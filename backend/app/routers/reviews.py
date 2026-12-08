@@ -31,6 +31,7 @@ class ReviewInput(BaseModel):
     budget: str = Field(default="", max_length=2000)
     advice: str = Field(default="", max_length=500)
     displayName: str = Field(default="", max_length=80)
+    anonymous: bool = False
     livedHere: Literal[True]
     guidelinesAccepted: Literal[True]
 
@@ -47,12 +48,45 @@ class PublicReview(BaseModel):
     advice: str
 
 
+class OwnReview(ReviewInput):
+    id: int
+
+
+def review_values(review: ReviewInput, user_id: int) -> dict:
+    if review.moveOut is not None and review.moveOut < review.moveIn:
+        raise HTTPException(422, "Move-out cannot be before move-in.")
+    return {
+        "listing_id": review.listingId,
+        "user_id": user_id,
+        "stars": review.overallRating,
+        "title": review.title,
+        "review": review.review,
+        "display_name": "Anonymous"
+        if review.anonymous
+        else (review.displayName or "Resident"),
+        "move_in": review.moveIn,
+        "move_out": review.moveOut,
+        "details": review.model_dump(
+            include={
+                "arrangement",
+                "rent",
+                "condRating",
+                "landlordRating",
+                "maintRating",
+                "budget",
+                "advice",
+                "anonymous",
+                "displayName",
+            }
+        ),
+    }
+
+
 @router.post("/", status_code=status.HTTP_201_CREATED)
 def create_review(
     review: ReviewInput, token: Annotated[TokenData, Depends(get_token_data)]
 ) -> dict[str, int]:
-    if review.moveOut is not None and review.moveOut < review.moveIn:
-        raise HTTPException(422, "Move-out cannot be before move-in.")
+    values = review_values(review, token.sub)
 
     with db.engine.begin() as connection:
         if not connection.execute(
@@ -75,30 +109,75 @@ def create_review(
                 ON CONFLICT ON CONSTRAINT uq_listing_review_author DO NOTHING
                 RETURNING id
             """).bindparams(sa.bindparam("details", type_=JSONB)),
-            {
-                "listing_id": review.listingId,
-                "user_id": token.sub,
-                "stars": review.overallRating,
-                "title": review.title,
-                "review": review.review,
-                "display_name": review.displayName or "Resident",
-                "move_in": review.moveIn,
-                "move_out": review.moveOut,
-                "details": review.model_dump(
-                    include={
-                        "arrangement",
-                        "rent",
-                        "condRating",
-                        "landlordRating",
-                        "maintRating",
-                        "budget",
-                        "advice",
-                    }
-                ),
-            },
+            values,
         ).scalar_one_or_none()
         if review_id is None:
             raise HTTPException(409, "You already reviewed this listing.")
+        return {"id": review_id}
+
+
+@router.get("/{listing_id}/mine", response_model=OwnReview | None)
+def get_own_review(
+    listing_id: Annotated[int, Path(gt=0, le=2147483647)],
+    token: Annotated[TokenData, Depends(get_token_data)],
+):
+    with db.engine.connect() as connection:
+        row = connection.execute(
+            sa.text("""
+                SELECT id, move_in, move_out, stars, title, review, display_name, details
+                FROM listing_reviews
+                WHERE listing_id = :listing_id AND user_id = :user_id
+            """),
+            {"listing_id": listing_id, "user_id": token.sub},
+        ).one_or_none()
+        if row is None:
+            return None
+        details = row.details
+        return OwnReview(
+            id=row.id,
+            listingId=listing_id,
+            moveIn=row.move_in,
+            moveOut=row.move_out,
+            overallRating=row.stars,
+            title=row.title,
+            review=row.review,
+            displayName=details.get("displayName", row.display_name),
+            anonymous=details.get("anonymous", False),
+            livedHere=True,
+            guidelinesAccepted=True,
+            arrangement=details.get("arrangement", "shared"),
+            rent=details.get("rent", ""),
+            condRating=details.get("condRating"),
+            landlordRating=details.get("landlordRating"),
+            maintRating=details.get("maintRating"),
+            budget=details.get("budget", ""),
+            advice=details.get("advice", ""),
+        )
+
+
+@router.put("/{listing_id}/mine")
+def update_review(
+    listing_id: Annotated[int, Path(gt=0, le=2147483647)],
+    review: ReviewInput,
+    token: Annotated[TokenData, Depends(get_token_data)],
+) -> dict[str, int]:
+    if review.listingId != listing_id:
+        raise HTTPException(422, "Review must stay on the same listing.")
+    values = review_values(review, token.sub)
+    with db.engine.begin() as connection:
+        review_id = connection.execute(
+            sa.text("""
+                UPDATE listing_reviews
+                SET stars = :stars, title = :title, review = :review,
+                    display_name = :display_name, move_in = :move_in,
+                    move_out = :move_out, details = :details
+                WHERE listing_id = :listing_id AND user_id = :user_id
+                RETURNING id
+            """).bindparams(sa.bindparam("details", type_=JSONB)),
+            values,
+        ).scalar_one_or_none()
+        if review_id is None:
+            raise HTTPException(404, "Your review was not found.")
         return {"id": review_id}
 
 
