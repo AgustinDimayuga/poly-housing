@@ -26,7 +26,7 @@ export default function ListingCard({listing}: {listing: Listing}) {
     <article className="group surface relative flex flex-col overflow-hidden p-2 transition-transform duration-300 ">
       <div className="relative aspect-[4/3] overflow-hidden rounded-[1.25rem] bg-sand">
         <Image
-          src={phFoto}
+          src={photo}
           alt=""
           fill
           unoptimized
@@ -59,8 +59,8 @@ export default function ListingCard({listing}: {listing: Listing}) {
         </h3>
         <p className="mt-1 text-sm text-muted">
           {listing.bedroom ? `${listing.bedroom} beds` : "Studio"} ·{" "}
-          {listing.bathroom} {listing.bathroom === 1 ? "bath" : "baths"} ·{" "}
-          {number(listing.square_ft)} sq ft
+          {listing.bathroom} {listing.bathroom === 1 ? "bath" : "baths"}
+          {listing.square_ft !== null && ` · ${number(listing.square_ft)} sq ft`}
         </p>
         <p className="mt-3 mb-4 line-clamp-2 text-xs leading-relaxed text-muted">
           {listing.description}

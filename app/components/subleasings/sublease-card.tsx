@@ -9,7 +9,7 @@ export default function SubleaseCard({
   sublease: Sublease;
 }) {
   return (
-    <article className="group surface flex min-w-0 flex-col overflow-hidden p-2 transition-transform duration-300 hover:-translate-y-1">
+    <article className="group surface flex min-w-0 flex-col overflow-hidden p-2 transition-transform duration-300">
       <div className="relative aspect-[4/3] overflow-hidden rounded-[1.25rem] bg-sand">
         <Image
           src={sublease.image}

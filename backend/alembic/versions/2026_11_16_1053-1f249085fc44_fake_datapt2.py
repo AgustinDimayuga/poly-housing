@@ -592,6 +592,15 @@ LISTINGS = [
 def upgrade() -> None:
     """Upgrade schema."""
     conn = op.get_bind()
+    has_seed_rows = conn.execute(
+        sa.text("""
+            SELECT EXISTS (SELECT 1 FROM users WHERE id = :poster_id)
+               AND EXISTS (SELECT 1 FROM campus WHERE id = :campus_id)
+        """),
+        {"poster_id": POSTER_ID, "campus_id": CAMPUS_ID},
+    ).scalar_one()
+    if not has_seed_rows:
+        return
 
     for i, (city, address, bed, bath, sqft, price, term, desc, amenities) in enumerate(
         LISTINGS

@@ -6,10 +6,10 @@ export type Listing = {
   type: string;
   bedroom: number;
   bathroom: number;
-  square_ft: number;
+  square_ft: number | null;
   monthly_price: number;
   available_from: string;
-  available_to: string;
+  available_to: string | null;
   status: string;
   address: string;
   description: string;

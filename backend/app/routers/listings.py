@@ -1,32 +1,46 @@
-from datetime import date, timedelta
+from datetime import date
+from typing import Annotated, Literal
+from uuid import UUID
 
 import sqlalchemy
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import JSON
-from sqlalchemy.exc import IntegrityError
+
 from app import db
+from app.model import TokenData
+from app.user_helper import get_token_data
 
 # from datetime import date (Talk to team about this)
 router = APIRouter(prefix="/listings", tags=["listings"])
 
 
-class Listing(BaseModel):
-    id: int | None = None
-    posterId: int
+class ListingFields(BaseModel):
     campus: str
     city: str
     type: str
     bedroom: int
-    bathroom: int
-    square_ft: int
-    monthly_price: int
+    bathroom: float = Field(allow_inf_nan=False)
+    square_ft: int | None
+    monthly_price: float = Field(allow_inf_nan=False)
     available_from: date
-    available_to: date
+    available_to: date | None
     status: str
     address: str
     description: str
     amenities: list[str]
+
+
+class Listing(ListingFields):
+    id: int | None = None
+    posterId: int
+
+
+class PublishListing(ListingFields):
+    type: Literal["RENT", "SUBLEASE"]
+    status: Literal["SHOWING"]
+    publish_key: UUID
+    posting_details: dict[str, str | bool | list[str]]
 
 
 class Update_listing(BaseModel):
@@ -44,17 +58,45 @@ class Update_listing(BaseModel):
 
 
 @router.post("/", response_model=Listing)
-def create_listing(listing: Listing):
+def create_listing(listing: Listing) -> Listing:
+    listing_id = insert_listing(listing, listing.posterId)
+    return listing.model_copy(update={"id": listing_id})
 
-    if listing.bedroom <= 0:
+
+@router.post("/publish")
+def publish_listing(
+    listing: PublishListing,
+    token: Annotated[TokenData, Depends(get_token_data)],
+) -> dict[str, int]:
+    confirmations = ("students", "authorized", "guidelines")
+    if not all(listing.posting_details.get(key) is True for key in confirmations):
+        raise HTTPException(
+            status_code=422, detail="Confirm the listing requirements before publishing."
+        )
+    listing_id = insert_listing(
+        listing, token.sub, listing.publish_key, listing.posting_details
+    )
+    return {"id": listing_id}
+
+
+def insert_listing(
+    listing: ListingFields,
+    poster_id: int,
+    publish_key: UUID | None = None,
+    posting_details: dict[str, str | bool | list[str]] | None = None,
+) -> int:
+    if listing.bedroom < 0:
         raise HTTPException(status_code=422, detail="invalid bedroom number")
     if listing.bathroom <= 0:
         raise HTTPException(status_code=422, detail="invalid bathroom number")
-    if listing.square_ft <= 0:
+    if listing.square_ft is not None and listing.square_ft <= 0:
         raise HTTPException(status_code=422, detail="invalid square footage")
     if listing.monthly_price < 0:
         raise HTTPException(status_code=422, detail="invalid monthly price")
-    if listing.available_from >= listing.available_to:
+    if (
+        listing.available_to is not None
+        and listing.available_from >= listing.available_to
+    ):
         raise HTTPException(status_code=422, detail="invalid date range for listing")
 
     with db.engine.begin() as connection:
@@ -70,16 +112,16 @@ def create_listing(listing: Listing):
         if campus is None:
             raise HTTPException(status_code=404, detail="Campus not found in database")
 
-        poster_id = connection.execute(
+        existing_user = connection.execute(
             sqlalchemy.text("""
                 SELECT id
                 FROM users
                 where users.id = :poster_id
                 """),
-            {"poster_id": listing.posterId},
+            {"poster_id": poster_id},
         ).scalar_one_or_none()
 
-        if poster_id is None:
+        if existing_user is None:
             raise HTTPException(
                 status_code=404, detail="Poster ID not found in database"
             )
@@ -87,13 +129,19 @@ def create_listing(listing: Listing):
         listing_id = connection.execute(
             sqlalchemy.text("""
                     INSERT INTO listing (poster_id, campus, city, type, bedroom, bathroom, square_ft,
-                    price_monthly, available_from, available_to, status, address, description, amenities)
+                    price_monthly, available_from, available_to, status, address, description, amenities,
+                    publish_key, posting_details)
                     VALUES (:poster_id, :campus, :city, :type, :bedroom, :bathroom, :square_ft,
-                    :price_monthly, :available_from, :available_to, :status, :address, :description, :amenities)
+                    :price_monthly, :available_from, :available_to, :status, :address, :description, :amenities,
+                    :publish_key, :posting_details)
+                    ON CONFLICT ON CONSTRAINT uq_listing_poster_publish_key DO NOTHING
                     RETURNING id
-                """).bindparams(sqlalchemy.bindparam("amenities", type_=JSON)),
+                """).bindparams(
+                sqlalchemy.bindparam("amenities", type_=JSON),
+                sqlalchemy.bindparam("posting_details", type_=JSON(none_as_null=True)),
+            ),
             {
-                "poster_id": listing.posterId,
+                "poster_id": poster_id,
                 "campus": campus,
                 "city": listing.city,
                 "type": listing.type,
@@ -107,25 +155,19 @@ def create_listing(listing: Listing):
                 "address": listing.address,
                 "description": listing.description,
                 "amenities": listing.amenities,
+                "publish_key": publish_key,
+                "posting_details": posting_details,
             },
         ).scalar_one_or_none()
-        return Listing(
-            id=listing_id,
-            posterId=listing.posterId,
-            campus=listing.campus,
-            city=listing.city,
-            type=listing.type,
-            bedroom=listing.bedroom,
-            bathroom=listing.bathroom,
-            square_ft=listing.square_ft,
-            monthly_price=listing.monthly_price,
-            available_from=listing.available_from,
-            available_to=listing.available_to,
-            status=listing.status,
-            address=listing.address,
-            description=listing.description,
-            amenities=listing.amenities,
-        )
+        if listing_id is not None:
+            return listing_id
+        return connection.execute(
+            sqlalchemy.text("""
+                SELECT id FROM listing
+                WHERE poster_id = :poster_id AND publish_key = :publish_key
+            """),
+            {"poster_id": poster_id, "publish_key": publish_key},
+        ).scalar_one()
 
 
 ## Pagination Needs to be added to this endpoint to avoid it from crashing or slow queries
@@ -191,7 +233,8 @@ def search_listings(
         query_params["bedrooms"] = bedrooms
     if move_in is not None:
         conditions.append(
-            "listing.available_from <= :move_in AND listing.available_to > :move_in"
+            "listing.available_from <= :move_in AND "
+            "(listing.available_to IS NULL OR listing.available_to > :move_in)"
         )
         query_params["move_in"] = move_in
     if search is not None:
@@ -245,9 +288,9 @@ def get_listing(listing_id: int):
     with db.engine.begin() as connection:
         listing = connection.execute(
             sqlalchemy.text("""
-                SELECT *
-                from listing
-                WHERE id = :listing_id
+                SELECT listing.*, campus.campus AS campus_name
+                FROM listing JOIN campus ON campus.id = listing.campus
+                WHERE listing.id = :listing_id
                 """),
             [{"listing_id": listing_id}],
         ).one_or_none()
@@ -260,7 +303,7 @@ def get_listing(listing_id: int):
         return Listing(
             id=listing.id,
             posterId=listing.poster_id,
-            campus=listing.campus,
+            campus=listing.campus_name,
             city=listing.city,
             type=listing.type,
             bedroom=listing.bedroom,

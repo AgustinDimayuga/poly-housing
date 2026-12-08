@@ -1,13 +1,21 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import {
   useEffect,
   useRef,
   useState,
-  type ChangeEvent
+  type ChangeEvent,
+  type FormEvent
 } from "react";
 import { formatDate, formatPrice } from "../../listings/format";
+import { publishListing } from "../../posting/actions";
+import {
+  amenities,
+  propertyTypes,
+  rentInclusions
+} from "../../posting/fields";
 import Bubble from "../bubble";
 import Button from "../button";
 import Textarea from "../textarea";
@@ -20,22 +28,6 @@ import {
 } from "./form-fields";
 
 const textareaClass = "min-h-28";
-const amenities = [
-  ["laundry", "In-unit laundry"],
-  ["dishwasher", "Dishwasher"],
-  ["bikeStorage", "Bike storage"],
-  ["backyard", "Private backyard"],
-  ["parking", "Parking"],
-  ["pets", "Pets allowed"]
-];
-const rentInclusions = [
-  ["water", "Water & sewer"],
-  ["trash", "Trash"],
-  ["parkingIncluded", "Parking"],
-  ["electricity", "Electricity"],
-  ["gas", "Gas"],
-  ["internet", "Internet"]
-];
 
 type Photo = { src: string; name: string };
 
@@ -45,6 +37,13 @@ export default function CreatePostingForm() {
   );
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [photoError, setPhotoError] = useState("");
+  const [publishError, setPublishError] = useState("");
+  const [listingId, setListingId] = useState<number | null>(
+    null
+  );
+  const [publishing, setPublishing] = useState(false);
+  const publishingRef = useRef(false);
+  const publishKey = useRef<string | null>(null);
   const photoUrls = useRef(new Set<string>());
 
   useEffect(() => {
@@ -54,6 +53,34 @@ export default function CreatePostingForm() {
       urls.clear();
     };
   }, []);
+
+  async function handlePublish(
+    event: FormEvent<HTMLFormElement>
+  ) {
+    event.preventDefault();
+    if (publishingRef.current || listingId !== null) return;
+
+    const formData = new FormData(event.currentTarget);
+    publishingRef.current = true;
+    setPublishing(true);
+    setPublishError("");
+    try {
+      publishKey.current ??= crypto.randomUUID();
+      const result = await publishListing(
+        formData,
+        publishKey.current
+      );
+      if ("id" in result) setListingId(result.id);
+      else setPublishError(result.error);
+    } catch {
+      setPublishError(
+        "The listing couldn't be published. Try again."
+      );
+    } finally {
+      publishingRef.current = false;
+      setPublishing(false);
+    }
+  }
 
   function updateField(
     event: ChangeEvent<
@@ -145,7 +172,7 @@ export default function CreatePostingForm() {
         `${values.bedrooms} ${values.bedrooms === "1" ? "bed" : "beds"}`,
     values.bathrooms &&
       `${values.bathrooms} ${values.bathrooms === "1" ? "bath" : "baths"}`,
-    values.area?.trim()
+    values.area && `${values.area} sq ft`
   ]
     .filter(Boolean)
     .join(" · ");
@@ -172,10 +199,6 @@ export default function CreatePostingForm() {
         "bathrooms",
         "description"
       ].every((key) => values[key]?.trim())
-    },
-    {
-      label: "At least 3 photos added",
-      complete: photos.length >= 3
     },
     {
       label: "Student applicants welcome",
@@ -268,7 +291,9 @@ export default function CreatePostingForm() {
           )}
           {selectedAmenities.length > 0 && (
             <div className="space-y-1.5">
-              <h4 className="font-medium text-ink">Amenities</h4>
+              <h4 className="font-medium text-ink">
+                Amenities
+              </h4>
               <div className="flex flex-wrap gap-1.5">
                 {selectedAmenities.map((label) => (
                   <Bubble key={label} variant="Message">
@@ -300,6 +325,29 @@ export default function CreatePostingForm() {
     );
   }
 
+  if (listingId !== null) {
+    return (
+      <div className="shell pt-10 pb-24 md:pt-16">
+        <section
+          className="surface max-w-lg space-y-4 p-6 sm:p-8"
+          role="status">
+          <h1 className="text-2xl font-medium tracking-tight">
+            Listing published
+          </h1>
+          <p className="text-muted">
+            Listing #{listingId} is now available on
+            PolyHousing.
+          </p>
+          <Link
+            href="/listings"
+            className="inline-flex h-11 items-center rounded-full bg-ink px-5 text-sm font-medium text-white hover:bg-ink-soft">
+            Browse listings
+          </Link>
+        </section>
+      </div>
+    );
+  }
+
   return (
     <div className="shell pt-10 pb-24 md:pt-16">
       <div className="flex flex-wrap items-end justify-between gap-6">
@@ -318,7 +366,7 @@ export default function CreatePostingForm() {
             PolyHousing listings must accept student applicants.
           </p>
         </div>
-        <Button variant="white" >
+        <Button variant="white">
           <Icon name="save" /> Save draft
         </Button>
       </div>
@@ -337,7 +385,7 @@ export default function CreatePostingForm() {
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
         <form
           className="min-w-0 space-y-6"
-          onSubmit={(event) => event.preventDefault()}>
+          onSubmit={handlePublish}>
           <Section title="Property details">
             <div className="grid gap-5 sm:grid-cols-2">
               <Field
@@ -350,11 +398,7 @@ export default function CreatePostingForm() {
                 label="Property type *"
                 {...field("propertyType")}
                 required>
-                {[
-                  "House",
-                  "Apartment",
-                  "Private room"
-                ].map((item) => (
+                {propertyTypes.map((item) => (
                   <option key={item}>{item}</option>
                 ))}
               </SelectField>
@@ -402,11 +446,18 @@ export default function CreatePostingForm() {
                 {...field("bathrooms")}
                 placeholder="# of Bathrooms"
                 type="number"
-                min="0"
+                min="0.5"
+                max="99.5"
                 step="0.5"
                 required
               />
-              <Field placeholder="Square Feet" label="Floor area" {...field("area")} />
+              <Field
+                placeholder="Square feet"
+                label="Floor area"
+                {...field("area")}
+                type="number"
+                min="1"
+              />
             </div>
             <Textarea
               {...field("description")}
@@ -426,8 +477,8 @@ export default function CreatePostingForm() {
 
           <Section title="Photos">
             <p className="text-sm leading-relaxed text-muted">
-              Show bedrooms, shared spaces and the exterior. Add
-              at least 3 clear photos.
+              Add photos for your preview. Published listings
+              currently use a placeholder photo.
             </p>
             {photos.length > 0 && (
               <div className="grid grid-cols-3 gap-3">
@@ -719,6 +770,11 @@ export default function CreatePostingForm() {
               I agree to the listing guidelines and will
               consider student applicants. *
             </Checkbox>
+            {publishError && (
+              <p role="alert" className="text-sm text-red-700">
+                {publishError}
+              </p>
+            )}
             <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
               <p className="text-xs text-muted">
                 * Required field
@@ -729,8 +785,11 @@ export default function CreatePostingForm() {
                   className="inline-flex h-11 items-center rounded-full bg-white px-5 text-sm font-medium ring-1 ring-line ring-inset hover:bg-sand">
                   Preview listing
                 </a>
-                <Button >
-                  <Icon name="arrow" /> Publish listing
+                <Button type="submit" disabled={publishing}>
+                  <Icon name="arrow" />{" "}
+                  {publishing
+                    ? "Publishing…"
+                    : "Publish listing"}
                 </Button>
               </div>
             </div>
