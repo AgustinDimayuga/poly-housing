@@ -4,6 +4,7 @@ import type { Sublease } from "../../subleasings/subleases";
 import { formatDate, listingHref } from "../../listings/format";
 import { unitTypeLabel } from "../../subleasings/fields";
 import ImageWithSkeleton from "../image-with-skeleton";
+import BookmarkButton from "../saved/bookmark-button";
 
 const placeholderPhotos = [
   "1615874959474-d609969a20ed",
@@ -15,9 +16,11 @@ const placeholderPhotos = [
 );
 
 export default function SubleaseCard({
-  sublease
+  sublease,
+  saved = false
 }: {
   sublease: Sublease;
+  saved?: boolean;
 }) {
   const photo = sublease.photo_paths?.length
     ? `/api/listing-photos/${sublease.id}/0`
@@ -49,12 +52,12 @@ export default function SubleaseCard({
         <span className="glass absolute top-3 left-3 rounded-full px-3 py-1 text-[11px] font-medium text-ink">
           {unitTypeLabel(sublease.unit_type)}
         </span>
-        <button
-          type="button"
-          aria-label={`Save ${sublease.title}`}
-          className="glass absolute top-3 right-3 grid size-9 place-items-center rounded-full text-ink transition-colors hover:bg-white">
-          <Icon name="bookmark" className="size-4" />
-        </button>
+        <BookmarkButton
+          listingId={sublease.id}
+          address={sublease.title}
+          saved={saved}
+          className="absolute top-3 right-3 z-10"
+        />
       </div>
       <div className="flex flex-1 flex-col px-3 pt-4 pb-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">

@@ -44,6 +44,7 @@ export async function setListingSaved(
 
   revalidatePath("/listings");
   revalidatePath("/listing");
+  revalidatePath("/subleasings");
   revalidatePath("/saved");
   return {};
 }

@@ -6,6 +6,7 @@ import PaginationNav from "../components/browse-listings/pagination-nav";
 import SortSelect from "../components/browse-listings/sort-select";
 import SubleaseCard from "../components/subleasings/sublease-card";
 import SubleasePreferences from "../components/subleasings/sublease-preferences";
+import { getSavedListings } from "../saved/listings";
 import { requireUser } from "../shared/auth";
 import { getSubleases, type SubleaseSort } from "./subleases";
 import { findTerm } from "./terms";
@@ -75,11 +76,15 @@ export default async function SubleasingsPage({
       ? requestedPage
       : 1;
 
-  const { items, total } = await getSubleases({
-    ...baseFilters,
-    page: initialPage,
-    pageSize: PAGE_SIZE
-  });
+  const [{ items, total }, savedListings] = await Promise.all([
+    getSubleases({
+      ...baseFilters,
+      page: initialPage,
+      pageSize: PAGE_SIZE
+    }),
+    getSavedListings()
+  ]);
+  const savedIds = new Set(savedListings.map((listing) => listing.id));
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const currentPage = Math.min(initialPage, totalPages);
@@ -175,6 +180,7 @@ export default async function SubleasingsPage({
                   <SubleaseCard
                     key={sublease.id}
                     sublease={sublease}
+                    saved={savedIds.has(sublease.id)}
                   />
                 ))}
               </div>
