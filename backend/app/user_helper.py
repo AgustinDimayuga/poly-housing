@@ -87,7 +87,7 @@ def create_access_token(
     role: Role,
     expires_delta: timedelta | None = None,
 ) -> str:
-    expire = datetime.now(timezone.utc) + (expires_delta or timedelta(minutes=45))
+    expire = datetime.now(timezone.utc) + (expires_delta or timedelta(days=30))
     to_encode = {
         "sub": str(user_id),
         "role": role,
