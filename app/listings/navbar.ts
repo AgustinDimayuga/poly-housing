@@ -8,11 +8,18 @@ export type ListingFilters = {
   moveIn?: string;
   search?: string;
   sort?: ListingSort;
+  page?: number;
+  pageSize?: number;
+};
+
+export type ListingsPage = {
+  items: Listing[];
+  total: number;
 };
 
 export async function filterListingsfilters(
   filters: ListingFilters = {}
-): Promise<Listing[]> {
+): Promise<ListingsPage> {
   const params = new URLSearchParams();
 
   if (filters.maxPrice !== undefined) {
@@ -29,6 +36,12 @@ export async function filterListingsfilters(
   }
   if (filters.sort) {
     params.set("sort", filters.sort);
+  }
+  if (filters.page !== undefined) {
+    params.set("page", String(filters.page));
+  }
+  if (filters.pageSize !== undefined) {
+    params.set("page_size", String(filters.pageSize));
   }
   const response = await fetch(
     `${process.env.API_URL}/listings/filter?${params}`,

@@ -67,7 +67,7 @@ export default function LoginPage() {
             size="lg"
             aria-label="Log in"
             className="mt-2 w-full"
-            disabled={isPending}
+            loading={isPending}
             type="submit">
             {isPending ? "Logging in…" : "Log in"}
           </Button>

@@ -1,9 +1,9 @@
-import Image from "next/image";
 import Link from "next/link";
 import Icon from "../browse-listings/icon-glyph";
 import type { Sublease } from "../../subleasings/subleases";
 import { formatDate, listingHref } from "../../listings/format";
 import { unitTypeLabel } from "../../subleasings/fields";
+import ImageWithSkeleton from "../image-with-skeleton";
 
 const placeholderPhotos = [
   "1615874959474-d609969a20ed",
@@ -38,7 +38,7 @@ export default function SubleaseCard({
   return (
     <article className="group surface relative flex min-w-0 flex-col overflow-hidden p-2 transition-transform duration-300">
       <div className="relative aspect-[4/3] overflow-hidden rounded-[1.25rem] bg-sand">
-        <Image
+        <ImageWithSkeleton
           src={photo}
           alt={sublease.title}
           fill

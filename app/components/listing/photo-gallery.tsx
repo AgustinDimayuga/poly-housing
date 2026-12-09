@@ -1,7 +1,7 @@
 "use client";
 
-import Image from "next/image";
 import { useRef, useState } from "react";
+import ImageWithSkeleton from "../image-with-skeleton";
 
 export default function ListingPhotoGallery({
   listingId,
@@ -43,7 +43,7 @@ export default function ListingPhotoGallery({
                   : "col-span-2 md:row-span-2 md:aspect-auto"
                 : ""
             }`}>
-            <Image
+            <ImageWithSkeleton
               src={photoSource(index)}
               alt=""
               fill
@@ -69,7 +69,7 @@ export default function ListingPhotoGallery({
         }}
         className="fixed inset-0 m-auto h-[92dvh] max-h-none w-[96vw] max-w-none overflow-hidden bg-transparent backdrop:bg-black/85">
         {selectedPhoto !== null && (
-          <Image
+          <ImageWithSkeleton
             key={selectedPhoto}
             src={photoSource(selectedPhoto)}
             alt={photoLabel(selectedPhoto)}

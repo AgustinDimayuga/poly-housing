@@ -33,25 +33,33 @@ export default async function BrowseListingsPage({searchParams,} : { searchParam
      ? (sp.sort as ListingSort)
      : "recent";
 
-   const [listings, savedListings] = await Promise.all([filterListingsfilters({
+  const baseFilters = {
     maxPrice: sp.max_price ? Number(sp.max_price) : undefined,
     bedrooms: sp.bedrooms ? Number(sp.bedrooms) : undefined,
     moveIn: sp.move_in || undefined,
     search: sp.search || undefined,
-    sort
-  }), getSavedListings()]);
-  const savedIds = new Set(savedListings.map((listing) => listing.id));
-
-    // ...inside the component, after fetching listings:
-  const total = listings.length;
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    sort,
+  };
 
   // clamp so ?page=999 or ?page=abc doesn't break anything
   const requestedPage = Number(sp.page);
-  const currentPage = Number.isInteger(requestedPage) ? Math.min(Math.max(requestedPage, 1), totalPages): 1;
+  const initialPage = Number.isInteger(requestedPage) && requestedPage >= 1 ? requestedPage : 1;
+
+  const [{ items, total }, savedListings] = await Promise.all([
+    filterListingsfilters({ ...baseFilters, page: initialPage, pageSize: PAGE_SIZE }),
+    getSavedListings(),
+  ]);
+  const savedIds = new Set(savedListings.map((listing) => listing.id));
+
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const currentPage = Math.min(initialPage, totalPages);
+
+  // requested page was out of range (e.g. filters changed since the link was made) - refetch the clamped page
+  const visible = currentPage === initialPage
+    ? items
+    : (await filterListingsfilters({ ...baseFilters, page: currentPage, pageSize: PAGE_SIZE })).items;
 
   const start = (currentPage - 1) * PAGE_SIZE;
-  const visible = listings.slice(start, start + PAGE_SIZE);
   // keeps the active filters when changing pages
   const pageHref = (page: number) => {
   const params = new URLSearchParams();

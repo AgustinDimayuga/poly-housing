@@ -796,8 +796,8 @@ export default function CreateSubleaseForm() {
                   className="inline-flex h-11 items-center rounded-full bg-white px-5 text-sm font-medium ring-1 ring-line ring-inset hover:bg-sand">
                   Preview listing
                 </a>
-                <Button type="submit" disabled={publishing}>
-                  <Icon name="arrow" />{" "}
+                <Button type="submit" loading={publishing}>
+                  {!publishing && <Icon name="arrow" />}{" "}
                   {publishing
                     ? "Posting…"
                     : "Post sublease"}

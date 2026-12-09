@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { setListingSaved } from "../../saved/actions";
 import Icon from "../browse-listings/icon-glyph";
+import Spinner from "../spinner";
 
 export default function BookmarkButton({
   listingId,
@@ -31,12 +32,16 @@ export default function BookmarkButton({
           saved ? "Remove from saved listings" : "Save listing"
         }
         className="glass grid size-9 cursor-pointer place-items-center rounded-full text-ink disabled:opacity-60">
-        <Icon
-          name="bookmark"
-          className={
-            saved ? "size-4 fill-current text-brand" : "size-4"
-          }
-        />
+        {pending ? (
+          <Spinner className="size-4" />
+        ) : (
+          <Icon
+            name="bookmark"
+            className={
+              saved ? "size-4 fill-current text-brand" : "size-4"
+            }
+          />
+        )}
       </button>
       {!pending && state.error && (
         <p

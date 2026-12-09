@@ -1,9 +1,9 @@
-import Image from "next/image";
 import Link from "next/link";
 import Bubble from "../bubble";
 import Icon from "../browse-listings/icon-glyph";
 import { formatDate, formatPrice, listingHref } from "../../listings/format";
 import type { MyListing } from "../../dashboard/listings";
+import ImageWithSkeleton from "../image-with-skeleton";
 
 const statusStyles: Record<string, string> = {
   SHOWING: "bg-brand/15 text-forest",
@@ -30,7 +30,7 @@ export default function DashboardListingRow({
     <li className="surface relative flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-5">
       <div className="relative aspect-4/3 w-full shrink-0 overflow-hidden rounded-2xl bg-sand sm:w-32">
         {photo ? (
-          <Image
+          <ImageWithSkeleton
             src={photo}
             alt={listing.title}
             fill

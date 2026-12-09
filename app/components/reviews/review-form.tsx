@@ -357,9 +357,9 @@ export default function ReviewForm({
             </Link>
             <Button
               type="submit"
-              disabled={isPending}
+              loading={isPending}
               className="flex min-h-10 items-center gap-2 px-4 py-2.5 font-medium hover:bg-green-button-click focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-poly-green-dark">
-              <Icon name="arrow" />
+              {!isPending && <Icon name="arrow" />}
               {isPending
                 ? "Saving…"
                 : editing

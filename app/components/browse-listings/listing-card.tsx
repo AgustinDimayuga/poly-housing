@@ -1,8 +1,8 @@
-import Image from "next/image";
 import Link from "next/link";
 import Icon from "./icon-glyph";
 import { number } from "./data";
 import BookmarkButton from "../saved/bookmark-button";
+import ImageWithSkeleton from "../image-with-skeleton";
 
 import type { Listing } from "../../listings/listings";
 import { formatDate, listingHref } from "../../listings/format";
@@ -27,7 +27,7 @@ export default function ListingCard({listing, saved = false}: {listing: Listing;
   return (
     <article className="group surface relative flex flex-col overflow-hidden p-2 transition-transform duration-300 ">
       <div className="relative aspect-[4/3] overflow-hidden rounded-[1.25rem] bg-sand">
-        <Image
+        <ImageWithSkeleton
           src={photo}
           alt=""
           fill

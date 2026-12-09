@@ -20,6 +20,7 @@ export default function Home() {
   const [role, setRole] = React.useState<Role>("STUDENT");
   const [ifMatching, setifMatching] = React.useState(true);
   const [error, setError] = React.useState("");
+  const [submitting, setSubmitting] = React.useState(false);
 
   async function createUser(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -87,8 +88,13 @@ export default function Home() {
             office_location: officeLocation || undefined
           };
 
-    const result = await signup(payload);
-    if (result?.error) setError(result.error);
+    setSubmitting(true);
+    try {
+      const result = await signup(payload);
+      if (result?.error) setError(result.error);
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -262,8 +268,9 @@ export default function Home() {
           size="lg"
           aria-label="Create Account"
           className="mt-2 w-full"
+          loading={submitting}
           type="submit">
-          Create Account
+          {submitting ? "Creating account…" : "Create Account"}
         </Button>
       </form>
 

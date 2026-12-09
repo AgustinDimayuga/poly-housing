@@ -1,4 +1,8 @@
+"use client";
+
 import type { ButtonHTMLAttributes } from "react";
+import { useFormStatus } from "react-dom";
+import Spinner from "./spinner";
 
 type ButtonVariant = "primary" | "secondary" | "white";
 type ButtonSize = "sm" | "md" | "lg";
@@ -6,6 +10,12 @@ type ButtonSize = "sm" | "md" | "lg";
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: ButtonVariant;
   size?: ButtonSize;
+  /**
+   * Force the spinner/disabled state. If omitted, a submit button
+   * inside a form falls back to that form's own pending status
+   * (useFormStatus), so most submit buttons need nothing extra.
+   */
+  loading?: boolean;
 };
 
 const base =
@@ -30,13 +40,21 @@ export default function Button({
   size = "md",
   className = "",
   type = "button",
+  loading,
+  disabled,
   ...props
 }: ButtonProps) {
+  const { pending } = useFormStatus();
+  const isLoading = loading ?? (type === "submit" && pending);
+
   return (
     <button
       type={type}
+      disabled={disabled || isLoading}
+      aria-busy={isLoading || undefined}
       className={[base, variantClasses[variant], sizeClasses[size], className].join(" ")}
       {...props}>
+      {isLoading && <Spinner className="size-4 shrink-0" />}
       {children}
     </button>
   );
