@@ -155,7 +155,7 @@ export default function Costs() {
       ref={ref}
       aria-roledescription="carousel"
       aria-label="Transparent pricing"
-      className={`relative overflow-hidden pt-[45svh] pb-[60svh] transition-colors duration-700 md:pt-[75svh] md:pb-[100svh] ${
+      className={`relative overflow-hidden pt-[30svh] pb-[40svh] transition-colors duration-700 md:pt-[45svh] md:pb-[60svh] ${
         dark ? "bg-forest text-white" : "bg-paper text-ink"
       }`}>
       {/* street-map texture, only on the dark background */}

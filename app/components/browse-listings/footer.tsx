@@ -34,19 +34,24 @@ export default function Footer() {
         <div className="grid grid-cols-2 gap-10 md:grid-cols-[1.4fr_repeat(3,1fr)] md:gap-12">
           <div className="col-span-2 max-w-xs md:col-span-1">
             <div className="flex items-center gap-2.5">
-              <Logo className="size-9 text-ink" bgClassName="fill-white" />
+              <Logo
+                className="size-9 text-ink"
+                bgClassName="fill-white"
+              />
               <span className="text-lg font-semibold tracking-tight">
                 Poly Housing
               </span>
             </div>
             <p className="mt-4 text-sm leading-relaxed text-white/60">
-              Off-campus housing for Cal Poly students. Built and
-              maintained by students in San Luis Obispo.
+              Off-campus housing for Cal Poly students. Built
+              and maintained by students in San Luis Obispo.
             </p>
           </div>
           {columns.map((col) => (
             <div key={col.title}>
-              <p className="eyebrow text-white/40">{col.title}</p>
+              <p className="eyebrow text-white/40">
+                {col.title}
+              </p>
               <ul className="mt-4 space-y-3 text-sm">
                 {col.links.map((l) => (
                   <li key={l.label}>
@@ -69,7 +74,10 @@ export default function Footer() {
         </p>
 
         <div className="mt-6 flex flex-col justify-between gap-3 border-t border-white/10 pt-6 text-xs text-white/50 sm:flex-row">
-          <p>© {new Date().getFullYear()} Poly Housing · San Luis Obispo, CA</p>
+          <p>
+            © {new Date().getFullYear()} Poly Housing · San Luis
+            Obispo, CA
+          </p>
           <p className="font-mono uppercase tracking-wider">
             35.3050° N, 120.6625° W
           </p>
