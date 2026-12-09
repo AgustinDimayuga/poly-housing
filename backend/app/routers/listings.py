@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 from typing import Annotated, Literal, Union
 from uuid import UUID
 
@@ -514,6 +514,109 @@ def get_subleases(
                 if wanted & set(result.amenities)
             ]
         return results
+
+
+class MyListingSummary(BaseModel):
+    id: int
+    title: str
+    address: str
+    city: str
+    campus: str
+    type: str
+    status: str
+    monthly_price: float
+    bedroom: int
+    bathroom: float
+    available_from: date
+    available_to: date | None
+    posted_at: datetime
+    photo_paths: list[str] = Field(default_factory=list)
+    saved_count: int
+    review_count: int
+    avg_rating: float | None
+
+
+class MyListingsOverview(BaseModel):
+    total_listings: int
+    active_listings: int
+    total_saved: int
+    review_count: int
+    avg_rating: float | None
+    listings: list[MyListingSummary]
+
+
+def my_listing_from_row(row: RowMapping) -> MyListingSummary:
+    details = row["posting_details"] or {}
+    avg_rating = row["avg_rating"]
+    return MyListingSummary(
+        id=row["id"],
+        title=details.get("title") or row["address"],
+        address=row["address"],
+        city=row["city"],
+        campus=row["campus"],
+        type=row["type"],
+        status=row["status"],
+        monthly_price=row["price_monthly"],
+        bedroom=row["bedroom"],
+        bathroom=row["bathroom"],
+        available_from=row["available_from"],
+        available_to=row["available_to"],
+        posted_at=row["posted_at"],
+        photo_paths=details.get("photoPaths", []),
+        saved_count=row["saved_count"],
+        review_count=row["review_count"],
+        avg_rating=round(avg_rating, 1) if avg_rating is not None else None,
+    )
+
+
+@router.get("/mine", response_model=MyListingsOverview)
+def get_my_listings(token: Annotated[TokenData, Depends(get_token_data)]):
+    if token.role != Role.REALTOR:
+        raise HTTPException(
+            status_code=403,
+            detail="Only realtor accounts have a listings dashboard.",
+        )
+
+    with db.engine.begin() as connection:
+        rows = connection.execute(
+            sqlalchemy.text("""
+                SELECT listing.*, campus.campus,
+                       COALESCE(saved.saved_count, 0) AS saved_count,
+                       COALESCE(reviews.review_count, 0) AS review_count,
+                       reviews.avg_rating
+                FROM listing
+                JOIN campus ON campus.id = listing.campus
+                LEFT JOIN (
+                    SELECT listing_id, count(*) AS saved_count
+                    FROM saved_listings
+                    GROUP BY listing_id
+                ) saved ON saved.listing_id = listing.id
+                LEFT JOIN (
+                    SELECT listing_id, count(*) AS review_count, avg(stars) AS avg_rating
+                    FROM listing_reviews
+                    GROUP BY listing_id
+                ) reviews ON reviews.listing_id = listing.id
+                WHERE listing.poster_id = :poster_id
+                ORDER BY listing.posted_at DESC
+            """),
+            {"poster_id": token.sub},
+        ).mappings().all()
+
+        listings = [my_listing_from_row(row) for row in rows]
+        total_reviews = sum(listing.review_count for listing in listings)
+        rated_total = sum(
+            (listing.avg_rating or 0) * listing.review_count for listing in listings
+        )
+        return MyListingsOverview(
+            total_listings=len(listings),
+            active_listings=sum(1 for l in listings if l.status == "SHOWING"),
+            total_saved=sum(listing.saved_count for listing in listings),
+            review_count=total_reviews,
+            avg_rating=round(rated_total / total_reviews, 1)
+            if total_reviews
+            else None,
+            listings=listings,
+        )
 
 
 @router.get("/saved", response_model=list[Listing])
