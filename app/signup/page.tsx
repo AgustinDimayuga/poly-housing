@@ -78,7 +78,7 @@ export default function Home() {
 
     const payload =
       role === "STUDENT"
-        ? { ...base, grad_year: gradYear, campus_id: 1 }
+        ? { ...base, grad_year: gradYear, campus_id: 2 }
         : {
             ...base,
             license_num: licenseNum,
