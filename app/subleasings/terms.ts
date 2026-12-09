@@ -5,7 +5,6 @@ export type Term = {
   end: string;
 };
 
-// Semester windows: [startMonth, startDay, endMonth, endDay].
 const SEMESTERS: [string, number, number, number, number][] = [
   ["Spring", 1, 5, 5, 15],
   ["Summer", 5, 15, 8, 15],

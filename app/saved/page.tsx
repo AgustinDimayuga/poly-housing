@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import Footer from "../components/browse-listings/footer";
 import SavedListings from "../components/saved/saved-listings";
+import { requireUser } from "../shared/auth";
 import { getSavedListings } from "./listings";
 
 export const metadata: Metadata = {
@@ -8,6 +10,9 @@ export const metadata: Metadata = {
 };
 
 export default async function SavedPage() {
+  const user = await requireUser();
+  if (user.role === "REALTOR") redirect("/listings");
+
   const listings = await getSavedListings();
   return (
     <div className="flex flex-1 flex-col">

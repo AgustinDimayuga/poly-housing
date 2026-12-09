@@ -166,6 +166,10 @@ export async function publishSublease(
       return {
         error: "Your session expired. Sign in again to post."
       };
+    if (response.status === 403)
+      return {
+        error: "Only student accounts can post subleases."
+      };
     if (response.status === 422)
       return {
         error: "Check the sublease details and try again."

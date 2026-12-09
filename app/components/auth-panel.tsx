@@ -12,7 +12,7 @@ export default function AuthPanel({
   children: ReactNode;
 }) {
   return (
-    <div className="relative hidden min-h-[640px] overflow-hidden rounded-[2.5rem] bg-ink text-white lg:block">
+    <div className="relative hidden h-[640px] overflow-hidden rounded-[2.5rem] bg-ink text-white lg:sticky lg:top-6 lg:block">
       <Image
         src={src}
         alt={alt}

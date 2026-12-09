@@ -11,12 +11,14 @@ type NavLink = { label: string; href: string };
 type NavShellProps = {
   links: NavLink[];
   loggedIn: boolean;
+  canPost: boolean;
   logoutAction: () => Promise<void>;
 };
 
 export default function NavShell({
   links,
   loggedIn,
+  canPost,
   logoutAction
 }: NavShellProps) {
   const pathname = usePathname();
@@ -95,11 +97,13 @@ export default function NavShell({
         <div className="hidden items-center gap-2 md:flex">
           {loggedIn ? (
             <>
-              <Link
-                href="/posting"
-                className={`rounded-full px-5 py-2.5 text-sm font-medium transition-colors ${cta}`}>
-                + Post listing
-              </Link>
+              {canPost && (
+                <Link
+                  href="/posting"
+                  className={`rounded-full px-5 py-2.5 text-sm font-medium transition-colors ${cta}`}>
+                  + Post listing
+                </Link>
+              )}
               <form action={logoutAction}>
                 <button
                   type="submit"

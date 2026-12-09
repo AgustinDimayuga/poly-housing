@@ -3,6 +3,7 @@
 import Button from "../components/button";
 import AuthPanel from "../components/auth-panel";
 import Textbox from "../components/text";
+import Textarea from "../components/textarea";
 import Bubble_text from "../components/bubble";
 import Link from "next/link";
 import React from "react";
@@ -10,18 +11,13 @@ import type { FormEvent } from "react";
 import { signup } from "./signup";
 import DropDown from "../components/dropdown";
 
-export default function Home() {
-  // const [userType, setUserType] = React.useState("Student");
-  // const [ifStudent, setifStudent] = React.useState(true)
-  // const [ifMatching, setifMatching] = React.useState(true)
-  // const [ifSuccess, setSuccess] = React.useState(true);
+type Role = "STUDENT" | "REALTOR";
 
+export default function Home() {
   const [gradYear, setGradYear] = React.useState<number | null>(
     null
   );
-  const [role, setRole] = React.useState<"STUDENT" | "REALTOR">(
-    "STUDENT"
-  );
+  const [role, setRole] = React.useState<Role>("STUDENT");
   const [ifMatching, setifMatching] = React.useState(true);
   const [error, setError] = React.useState("");
 
@@ -47,6 +43,25 @@ export default function Home() {
       setError("Please select your graduation year.");
       return;
     }
+
+    const licenseNum = String(
+      form.get("licenseNum") ?? ""
+    ).trim();
+    const licenseState = String(form.get("licenseState") ?? "")
+      .trim()
+      .toUpperCase();
+    if (role === "REALTOR") {
+      if (!licenseNum) {
+        setError("Enter your real estate license number.");
+        return;
+      }
+      if (licenseState.length !== 2) {
+        setError(
+          "Enter your license state as a 2-letter abbreviation."
+        );
+        return;
+      }
+    }
     setError("");
 
     const base = {
@@ -56,22 +71,20 @@ export default function Home() {
       role
     };
 
-    //   {
-    //   "name": "string",
-    //   "email": "string",
-    //   "password": "string",
-    //   "role": "STUDENT",
-    //   "grad_year": 0,
-    //   "campus_id": 0
-    // }
+    const bio = String(form.get("bio") ?? "").trim();
+    const officeLocation = String(
+      form.get("officeLocation") ?? ""
+    ).trim();
 
     const payload =
       role === "STUDENT"
         ? { ...base, grad_year: gradYear, campus_id: 1 }
         : {
             ...base,
-            license_num: "12345",
-            license_state: "CA"
+            license_num: licenseNum,
+            license_state: licenseState,
+            bio: bio || undefined,
+            office_location: officeLocation || undefined
           };
 
     const result = await signup(payload);
@@ -79,7 +92,7 @@ export default function Home() {
   }
 
   return (
-    <main className="shell grid flex-1 gap-10 pt-6 pb-10 lg:grid-cols-[1fr_1.05fr] lg:gap-16">
+    <main className="shell grid flex-1 items-start gap-10 pt-6 pb-10 lg:grid-cols-[1fr_1.05fr] lg:gap-16">
       <form
         className="mx-auto flex w-full max-w-lg animate-fade-up flex-col gap-5 py-8"
         onSubmit={createUser}>
@@ -111,7 +124,7 @@ export default function Home() {
             {(
               [
                 ["STUDENT", "Student"],
-                ["REALTOR", "Owner/Realtor"]
+                ["REALTOR", "Realtor"]
               ] as const
             ).map(([value, label]) => (
               <button
@@ -192,6 +205,41 @@ export default function Home() {
           </div>
         )}
 
+        {role === "REALTOR" && (
+          <>
+            <div className="flex flex-col gap-5 sm:flex-row">
+              <Textbox
+                placeholder="e.g. 01234567"
+                name="licenseNum"
+                required>
+                License number
+              </Textbox>
+
+              <Textbox
+                placeholder="CA"
+                name="licenseState"
+                maxLength={2}
+                className="uppercase"
+                required>
+                License state
+              </Textbox>
+            </div>
+
+            <Textbox
+              placeholder="San Luis Obispo, CA"
+              name="officeLocation">
+              Office location (optional)
+            </Textbox>
+
+            <Textarea
+              placeholder="A short introduction for your listings"
+              name="bio"
+              rows={3}>
+              Bio (optional)
+            </Textarea>
+          </>
+        )}
+
         <label className="flex cursor-pointer items-center gap-2.5 text-sm text-muted">
           <input
             type="checkbox"
@@ -236,7 +284,7 @@ export default function Home() {
             ],
             [
               "Connect with the right person",
-              "Reach owners, realtors and students directly"
+              "Reach realtors and students directly"
             ],
             [
               "Plan for your move-in",

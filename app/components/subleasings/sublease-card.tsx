@@ -5,7 +5,6 @@ import type { Sublease } from "../../subleasings/subleases";
 import { formatDate, listingHref } from "../../listings/format";
 import { unitTypeLabel } from "../../subleasings/fields";
 
-// Subleases without uploaded photos use a stand-in photo by id.
 const placeholderPhotos = [
   "1615874959474-d609969a20ed",
   "1600210492486-724fe5c67fb0",

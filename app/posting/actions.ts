@@ -293,6 +293,10 @@ export async function publishListing(
       return {
         error: "Your session expired. Sign in again to publish."
       };
+    if (response.status === 403)
+      return {
+        error: "Only realtor accounts can post rentals."
+      };
     if (response.status === 422)
       return {
         error: "Check the listing details and try again."
