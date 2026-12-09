@@ -7,7 +7,6 @@ from jwt.exceptions import InvalidTokenError
 from pwdlib import PasswordHash
 from sqlalchemy.sql.functions import user
 from app.model import (
-    LandlordSignup,
     RealtorSignup,
     Role,
     StudentSignup,
@@ -146,12 +145,7 @@ def _create_realtor(conn, user_id: int, data: RealtorSignup) -> None:
     )
 
 
-def _create_landlord(conn, user_id: int, data: LandlordSignup) -> None:
-    pass  # no profile table yet
-
-
 PROFILE_CREATORS = {
     Role.STUDENT: _create_student,
     Role.REALTOR: _create_realtor,
-    Role.LANDLORD: _create_landlord,
 }

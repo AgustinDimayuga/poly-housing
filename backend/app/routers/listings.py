@@ -9,7 +9,7 @@ from sqlalchemy import JSON
 from sqlalchemy.engine import RowMapping
 
 from app import db
-from app.model import TokenData
+from app.model import Role, TokenData
 from app.user_helper import get_token_data
 
 # from datetime import date (Talk to team about this)
@@ -141,6 +141,17 @@ def publish_listing(
     listing: PublishListing,
     token: Annotated[TokenData, Depends(get_token_data)],
 ) -> dict[str, int]:
+    if isinstance(listing, PublishRentListing):
+        if token.role != Role.REALTOR:
+            raise HTTPException(
+                status_code=403,
+                detail="Only realtor accounts can post rentals.",
+            )
+    elif token.role != Role.STUDENT:
+        raise HTTPException(
+            status_code=403,
+            detail="Only student accounts can post subleases.",
+        )
     confirmations = ("students", "authorized", "guidelines")
     if not all(listing.posting_details.get(key) is True for key in confirmations):
         raise HTTPException(

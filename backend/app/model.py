@@ -6,7 +6,6 @@ from typing import Annotated, Literal, Union
 
 class Role(StrEnum):
     STUDENT = "STUDENT"
-    LANDLORD = "LANDLORD"
     REALTOR = "REALTOR"
 
 
@@ -57,17 +56,13 @@ class StudentSignup(BaseSignup):
 
 class RealtorSignup(BaseSignup):
     role: Literal[Role.REALTOR]
-    license_num: str
-    license_state: str
+    license_num: str = Field(min_length=1, max_length=50)
+    license_state: str = Field(min_length=2, max_length=2)
     bio: str | None = None
     office_location: str | None = None
 
 
-class LandlordSignup(BaseSignup):
-    role: Literal[Role.LANDLORD]
-
-
 NewUser = Annotated[
-    Union[StudentSignup, RealtorSignup, LandlordSignup],
+    Union[StudentSignup, RealtorSignup],
     Field(discriminator="role"),
 ]
