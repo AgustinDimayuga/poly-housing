@@ -399,11 +399,19 @@ def list_listings(
             "(listing.available_to IS NULL OR listing.available_to > :move_in)"
         )
         query_params["move_in"] = move_in
-    if search is not None:
+    if search is not None and search.strip():
         conditions.append(
-            "(listing.city ILIKE :search OR listing.address ILIKE :search OR campus.campus ILIKE :search)"
+            "(listing.city ILIKE :search ESCAPE '\\' OR "
+            "listing.address ILIKE :search ESCAPE '\\' OR "
+            "campus.campus ILIKE :search ESCAPE '\\')"
         )
-        query_params["search"] = f"{search.strip()}%"
+        escaped = (
+            search.strip()
+            .replace("\\", "\\\\")
+            .replace("%", "\\%")
+            .replace("_", "\\_")
+        )
+        query_params["search"] = f"%{escaped}%"
 
     where_clause = f"WHERE {' AND '.join(conditions)}" if conditions else ""
 
