@@ -807,45 +807,28 @@ def get_editable_listing(
         )
 
 
-## quick revision will be needed to make sure it does'nt delete multiple rows when db heavily populated
-
-
-@router.delete("/{listing_id}", response_model=Listing)
-def delete_listing(listing_id: int):
+@router.delete("/{listing_id}")
+def delete_listing(
+    listing_id: Annotated[int, Path(gt=0, le=2147483647)],
+    token: Annotated[TokenData, Depends(get_token_data)],
+) -> dict[str, int]:
     with db.engine.begin() as connection:
-        listing = connection.execute(
+        deleted = connection.execute(
             sqlalchemy.text("""
                 DELETE FROM listing
-                USING campus
-                WHERE listing.id = :listing_id AND campus.id = listing.campus
-                RETURNING * , campus.campus AS campus_name
+                WHERE id = :listing_id AND poster_id = :poster_id
+                RETURNING id
                 """),
-            {"listing_id": listing_id},
-        ).one_or_none()
+            {"listing_id": listing_id, "poster_id": token.sub},
+        ).scalar_one_or_none()
 
-        if listing is None:
+        if deleted is None:
             raise HTTPException(
-                status_code=404, detail="Listing was not found in database"
+                status_code=404,
+                detail="Listing not found.",
             )
 
-        print(listing)
-        return Listing(
-            id=listing.id,
-            posterId=listing.poster_id,
-            campus=listing.campus_name,
-            city=listing.city,
-            type=listing.type,
-            bedroom=listing.bedroom,
-            bathroom=listing.bathroom,
-            square_ft=listing.square_ft,
-            monthly_price=listing.price_monthly,
-            available_from=listing.available_from,
-            available_to=listing.available_to,
-            status=listing.status,
-            address=listing.address,
-            description=listing.description,
-            amenities=listing.amenities or [],
-        )
+        return {"id": deleted}
 
 
 @router.put("/{listing_id}")

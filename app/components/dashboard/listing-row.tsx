@@ -9,6 +9,7 @@ import {
 } from "../../listings/format";
 import type { MyListing } from "../../dashboard/listings";
 import ImageWithSkeleton from "../image-with-skeleton";
+import DeleteListingButton from "./delete-listing-button";
 
 const statusStyles: Record<string, string> = {
   SHOWING: "bg-brand/15 text-forest",
@@ -99,13 +100,19 @@ export default function DashboardListingRow({
             <span>No reviews yet</span>
           )}
         </div>
-        <Link
-          href={listingEditHref(listing.id)}
-          className="relative rounded-full bg-white px-4 py-2 text-sm font-medium ring-1 ring-line ring-inset hover:bg-sand">
-          {listing.type === "SUBLEASE"
-            ? "Edit sublease"
-            : "Edit listing"}
-        </Link>
+        <div className="relative z-10 flex items-center gap-2">
+          <Link
+            href={listingEditHref(listing.id)}
+            className="rounded-full bg-white px-4 py-2 text-sm font-medium ring-1 ring-line ring-inset hover:bg-sand">
+            {listing.type === "SUBLEASE"
+              ? "Edit sublease"
+              : "Edit listing"}
+          </Link>
+          <DeleteListingButton
+            listingId={listing.id}
+            listingType={listing.type}
+          />
+        </div>
       </div>
     </li>
   );
