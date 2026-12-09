@@ -5,10 +5,11 @@ import Icon from "../components/browse-listings/icon-glyph";
 import ListingCard from "../components/browse-listings/listing-card";
 import SearchBar from "../components/browse-listings/search-bar";
 import Preferences from "../components/browse-listings/preferences";
+import SortSelect from "../components/browse-listings/sort-select";
 import { getSavedListings } from "../saved/listings";
 import { requireUser } from "../shared/auth";
 
-import { filterListingsfilters } from "./navbar";
+import { filterListingsfilters, type ListingSort } from "./navbar";
 // import { SearchParams } from "next/dist/server/request/search-params";
 
 type SearchParams = Promise<{ // NEXT.js automatically reads and parses into the page and we define it here (search it up or Ask Miguel )
@@ -17,7 +18,10 @@ type SearchParams = Promise<{ // NEXT.js automatically reads and parses into the
   move_in?: string;
   search?:string;
   page?: string;
+  sort?: string;
 }>;
+
+const SORTS: ListingSort[] = ["recent", "price_asc", "price_desc", "move_in"];
 
 const PAGE_SIZE = 12;
 
@@ -25,12 +29,16 @@ const PAGE_SIZE = 12;
 export default async function BrowseListingsPage({searchParams,} : { searchParams : SearchParams}) {
   await requireUser(); // logged-out users get sent to /login
    const sp = await searchParams;
+   const sort = SORTS.includes(sp.sort as ListingSort)
+     ? (sp.sort as ListingSort)
+     : "recent";
 
    const [listings, savedListings] = await Promise.all([filterListingsfilters({
     maxPrice: sp.max_price ? Number(sp.max_price) : undefined,
     bedrooms: sp.bedrooms ? Number(sp.bedrooms) : undefined,
     moveIn: sp.move_in || undefined,
     search: sp.search || undefined,
+    sort
   }), getSavedListings()]);
   const savedIds = new Set(savedListings.map((listing) => listing.id));
 
@@ -51,6 +59,7 @@ export default async function BrowseListingsPage({searchParams,} : { searchParam
   if (sp.max_price) params.set("max_price", sp.max_price);
   if (sp.bedrooms) params.set("bedrooms", sp.bedrooms);
   if (sp.move_in) params.set("move_in", sp.move_in);
+  if (sort !== "recent") params.set("sort", sort);
   if (page > 1) params.set("page", String(page));
   const qs = params.toString();
   return qs ? `?${qs}` : "?";
@@ -108,13 +117,7 @@ export default async function BrowseListingsPage({searchParams,} : { searchParam
                 <p className="mt-1 text-sm text-muted">
                   {total === 0 ? "No homes found" : `showing ${start + 1}-${start + visible.length} of ${total} in San Luis Obispo`} </p>
               </div>
-              <div className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-white px-4 text-sm ring-1 ring-line ring-inset">
-                <Icon
-                  name="chevron"
-                  className="size-3.5"
-                />
-                Sort: Best match
-              </div>
+              <SortSelect current={sort} />
             </div>
 
             <div className="mt-6 grid grid-cols-1 gap-5 min-[540px]:grid-cols-2 xl:grid-cols-3">
@@ -128,7 +131,6 @@ export default async function BrowseListingsPage({searchParams,} : { searchParam
               className="mt-12 flex flex-wrap justify-center gap-2">
               {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
                 <Link
-                  scroll = {false}
                   key={page}
                   href={pageHref(page)}
                   aria-current={page === currentPage ? "page" : undefined}

@@ -16,7 +16,25 @@ export default function SmoothScroll() {
       wheelMultiplier: 0.85,
       autoRaf: true
     });
-    return () => lenis.destroy();
+
+    // Stop Lenis before any link or form submit navigates away. stop()
+    // (unlike reset()) also makes it ignore further wheel/touch input,
+    // so trailing trackpad/mouse-wheel momentum can't re-establish a
+    // stale scroll target and fight the next page's scroll-to-top
+    // reset. Capture phase runs ahead of next/link and next/form's own
+    // click handlers.
+    function syncBeforeNavigate(event: Event) {
+      const target = event.target as Element | null;
+      if (target?.closest("a[href], button[type='submit']")) {
+        lenis.stop();
+      }
+    }
+    document.addEventListener("click", syncBeforeNavigate, true);
+
+    return () => {
+      document.removeEventListener("click", syncBeforeNavigate, true);
+      lenis.destroy();
+    };
   }, []);
 
   return null;

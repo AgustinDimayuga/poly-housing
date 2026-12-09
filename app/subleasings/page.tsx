@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import Button from "../components/button";
 import Footer from "../components/browse-listings/footer";
 import Icon from "../components/browse-listings/icon-glyph";
+import SortSelect from "../components/browse-listings/sort-select";
 import SubleaseCard from "../components/subleasings/sublease-card";
-import SubleaseFilters from "../components/subleasings/sublease-filters";
-import { subleases } from "../components/subleasings/data";
+import SubleasePreferences from "../components/subleasings/sublease-preferences";
+import { requireUser } from "../shared/auth";
+import { getSubleases, type SubleaseSort } from "./subleases";
+import { findTerm } from "./terms";
 
 export const metadata: Metadata = {
   title: "Student subleases in SLO | PolyHousing",
@@ -13,7 +15,55 @@ export const metadata: Metadata = {
     "Explore student-posted rooms and homes in San Luis Obispo for the quarter or summer."
 };
 
-export default function SubleasingsPage() {
+type SearchParams = Promise<{
+  home_type?: string;
+  max_price?: string;
+  bedrooms?: string;
+  term?: string;
+  furnished?: string;
+  amenities?: string | string[];
+  sort?: string;
+}>;
+
+const SORTS: SubleaseSort[] = [
+  "recent",
+  "price_asc",
+  "price_desc",
+  "move_in"
+];
+
+export default async function SubleasingsPage({
+  searchParams
+}: {
+  searchParams: SearchParams;
+}) {
+  await requireUser(); // logged-out users get sent to /login
+  const sp = await searchParams;
+  const homeType =
+    sp.home_type === "room" || sp.home_type === "entire"
+      ? sp.home_type
+      : undefined;
+  const term = findTerm(sp.term);
+  const sort = SORTS.includes(sp.sort as SubleaseSort)
+    ? (sp.sort as SubleaseSort)
+    : "recent";
+  const selectedAmenities = sp.amenities
+    ? Array.isArray(sp.amenities)
+      ? sp.amenities
+      : [sp.amenities]
+    : [];
+
+  const subleases = await getSubleases({
+    maxPrice: sp.max_price ? Number(sp.max_price) : undefined,
+    homeType,
+    bedrooms: sp.bedrooms ? Number(sp.bedrooms) : undefined,
+    furnished: sp.furnished === "yes",
+    termStart: term?.start,
+    termEnd: term?.end,
+    amenities: selectedAmenities,
+    sort
+  });
+
   return (
     <div className="flex min-h-screen flex-col">
       <main className="shell pt-10 pb-24 md:pt-16">
@@ -34,38 +84,63 @@ export default function SubleasingsPage() {
             </p>
           </div>
           <Link
-            href="/posting"
+            href="/subleasings/post"
             className="inline-flex h-12 shrink-0 items-center gap-2 self-start rounded-full bg-ink px-6 text-sm font-medium text-white transition-colors hover:bg-ink-soft md:self-auto">
             <Icon name="plus" className="size-4" />
             Post a sublease
           </Link>
         </section>
-        <SubleaseFilters />
-        <section
-          aria-labelledby="opportunities-title"
-          className="mt-10">
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-            <h2
-              id="opportunities-title"
-              className="text-xl font-medium tracking-tight">
-              18 student-posted opportunities
-            </h2>
-            <button
-              type="button"
-              className="flex h-10 items-center gap-1.5 rounded-full bg-white px-4 text-sm ring-1 ring-line ring-inset">
-              Sort: Recently posted
-              <Icon name="chevron" className="size-3.5" />
-            </button>
-          </div>
-          <div className="grid grid-cols-1 gap-5 min-[600px]:grid-cols-2 lg:grid-cols-3">
-            {subleases.map((sublease) => (
-              <SubleaseCard
-                key={sublease.id}
-                sublease={sublease}
-              />
-            ))}
-          </div>
-        </section>
+
+        <div className="mt-8 grid items-start gap-8 lg:grid-cols-[280px_minmax(0,1fr)]">
+          <SubleasePreferences
+            current={{
+              homeType: homeType ?? "",
+              maxPrice: sp.max_price ?? "",
+              bedrooms: sp.bedrooms ?? "",
+              term: term?.value ?? "",
+              furnished: sp.furnished ?? "",
+              amenities: selectedAmenities
+            }}
+          />
+          <section
+            className="min-w-0"
+            aria-label="Sublease results">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-xl font-medium tracking-tight">
+                {subleases.length} student-posted{" "}
+                {subleases.length === 1 ? "opportunity" : "opportunities"}
+              </h2>
+              <SortSelect current={sort} />
+            </div>
+            {subleases.length > 0 ? (
+              <div className="mt-6 grid grid-cols-1 gap-5 min-[600px]:grid-cols-2 xl:grid-cols-3">
+                {subleases.map((sublease) => (
+                  <SubleaseCard
+                    key={sublease.id}
+                    sublease={sublease}
+                  />
+                ))}
+              </div>
+            ) : (
+              <p className="surface mt-6 p-8 text-center text-sm text-muted">
+                No subleases match your filters.{" "}
+                <Link
+                  href="/subleasings"
+                  className="font-medium text-ink underline">
+                  Clear filters
+                </Link>{" "}
+                or{" "}
+                <Link
+                  href="/subleasings/post"
+                  className="font-medium text-ink underline">
+                  post one
+                </Link>
+                .
+              </p>
+            )}
+          </section>
+        </div>
+
         <aside
           aria-label="Sublease reminder"
           className="mt-10 flex flex-col gap-5 rounded-[1.75rem] bg-forest p-6 text-white sm:flex-row sm:items-center sm:justify-between md:p-8">
@@ -84,15 +159,12 @@ export default function SubleasingsPage() {
             original lease’s sublease policy. Landlord approval
             may be required.
           </p>
-          <button
-            type="button"
-            className="h-11 shrink-0 rounded-full bg-white px-5 text-sm font-medium text-ink transition-colors hover:bg-white/90">
+          <Link
+            href="/subleasings/guide"
+            className="inline-flex h-11 shrink-0 items-center rounded-full bg-white px-5 text-sm font-medium text-ink transition-colors hover:bg-white/90">
             Sublease checklist
-          </button>
+          </Link>
         </aside>
-        <div className="mt-10 flex justify-center">
-          <Button variant="white">Load more subleases</Button>
-        </div>
       </main>
       <Footer />
     </div>

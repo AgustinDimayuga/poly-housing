@@ -31,10 +31,6 @@ export default function SearchBar({current} : {current : Current}) {
           className="h-12 w-full min-w-0 rounded-full bg-paper pr-4 pl-12 text-sm outline-none transition-shadow placeholder:text-muted/80 focus:ring-4 focus:ring-ink/5"
         />
       </div>
-      <Button variant="white" disabled className="h-12 flex-1 md:flex-none">
-        <Icon name="calendar" className="size-4 shrink-0" />
-        Fall 2027
-      </Button>
       <Button
         type="submit"
         aria-label="SubmitSearch"

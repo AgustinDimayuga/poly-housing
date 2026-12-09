@@ -1,10 +1,13 @@
 import { Listing } from "./listings";
 
+export type ListingSort = "recent" | "price_asc" | "price_desc" | "move_in";
+
 export type ListingFilters = {
   maxPrice?: number;
   bedrooms?: number;
   moveIn?: string;
   search?: string;
+  sort?: ListingSort;
 };
 
 export async function filterListingsfilters(
@@ -23,6 +26,9 @@ export async function filterListingsfilters(
   }
   if (filters.search) {
     params.set("search", filters.search);
+  }
+  if (filters.sort) {
+    params.set("sort", filters.sort);
   }
   const response = await fetch(
     `${process.env.API_URL}/listings/filter?${params}`,

@@ -1,9 +1,9 @@
 from datetime import date
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Union
 from uuid import UUID
 
 import sqlalchemy
-from fastapi import APIRouter, Depends, HTTPException, Path
+from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import JSON
 from sqlalchemy.engine import RowMapping
@@ -89,12 +89,31 @@ PhotoKey = Annotated[
 ]
 
 
-class PublishListing(ListingFields):
-    type: Literal["RENT", "SUBLEASE"]
+class PublishRentListing(ListingFields):
+    type: Literal["RENT"]
     status: Literal["SHOWING"]
     publish_key: UUID
     posting_details: dict[str, str | bool | list[str]]
     photo_keys: list[PhotoKey] = Field(default_factory=list, max_length=10)
+
+
+class PublishSubleaseListing(ListingFields):
+    type: Literal["SUBLEASE"]
+    status: Literal["SHOWING"]
+    publish_key: UUID
+    posting_details: dict[str, str | bool | list[str]]
+    photo_keys: list[PhotoKey] = Field(default_factory=list, max_length=10)
+    unit_type: Literal["PRIVATE_ROOM", "SHARED_ROOM", "ENTIRE_UNIT"]
+    roommates_remaining: int = Field(ge=0)
+    furnished: bool
+    security_deposit: float | None = Field(default=None, ge=0)
+    sublet_reason: str | None = None
+
+
+PublishListing = Annotated[
+    Union[PublishRentListing, PublishSubleaseListing],
+    Field(discriminator="type"),
+]
 
 
 class Update_listing(BaseModel):
@@ -138,7 +157,34 @@ def publish_listing(
         ],
     }
     listing_id = insert_listing(listing, token.sub, listing.publish_key, details)
+    if isinstance(listing, PublishSubleaseListing):
+        upsert_sublease_detail(listing_id, listing)
     return {"id": listing_id}
+
+
+def upsert_sublease_detail(listing_id: int, listing: PublishSubleaseListing) -> None:
+    with db.engine.begin() as connection:
+        connection.execute(
+            sqlalchemy.text("""
+                INSERT INTO sublease_listing_detail
+                    (listing_id, unit_type, roommates_remaining, furnished, security_deposit, sublet_reason)
+                VALUES (:listing_id, :unit_type, :roommates_remaining, :furnished, :security_deposit, :sublet_reason)
+                ON CONFLICT (listing_id) DO UPDATE SET
+                    unit_type = EXCLUDED.unit_type,
+                    roommates_remaining = EXCLUDED.roommates_remaining,
+                    furnished = EXCLUDED.furnished,
+                    security_deposit = EXCLUDED.security_deposit,
+                    sublet_reason = EXCLUDED.sublet_reason
+            """),
+            {
+                "listing_id": listing_id,
+                "unit_type": listing.unit_type,
+                "roommates_remaining": listing.roommates_remaining,
+                "furnished": listing.furnished,
+                "security_deposit": listing.security_deposit,
+                "sublet_reason": listing.sublet_reason,
+            },
+        )
 
 
 def insert_listing(
@@ -251,6 +297,14 @@ def get_listings():
         return [listing_from_row(listing) for listing in listings]
 
 
+LISTING_SORTS = {
+    "recent": "listing.posted_at DESC",
+    "price_asc": "listing.price_monthly ASC",
+    "price_desc": "listing.price_monthly DESC",
+    "move_in": "listing.available_from ASC",
+}
+
+
 # neeed to discuss how months will be handled to fiz query1
 @router.get("/filter", response_model=list[Listing])
 def search_listings(
@@ -260,6 +314,7 @@ def search_listings(
     # type: str | None = None,
     move_in: date | None = None,
     search: str | None = None,
+    sort: Literal["recent", "price_asc", "price_desc", "move_in"] = "recent",
 ):
     conditions = []
     query_params = {}
@@ -296,7 +351,7 @@ def search_listings(
         FROM listing
         JOIN campus ON campus.id = listing.campus
         {where_clause}
-        ORDER BY listing.price_monthly ASC
+        ORDER BY {LISTING_SORTS[sort]}
     """
 
     with db.engine.begin() as connection:
@@ -326,6 +381,128 @@ def listing_from_row(listing: RowMapping) -> Listing:
         amenities=listing["amenities"],
         photo_paths=(listing["posting_details"] or {}).get("photoPaths", []),
     )
+
+
+class SubleaseListing(BaseModel):
+    id: int
+    title: str
+    posterName: str
+    campus: str
+    city: str
+    address: str
+    bedroom: int
+    bathroom: float
+    square_ft: int | None
+    monthly_price: float
+    available_from: date
+    available_to: date | None
+    description: str
+    amenities: list[str]
+    unit_type: Literal["PRIVATE_ROOM", "SHARED_ROOM", "ENTIRE_UNIT"]
+    roommates_remaining: int
+    furnished: bool
+    security_deposit: float | None
+    sublet_reason: str | None
+    photo_paths: list[str] = Field(default_factory=list)
+
+
+def sublease_from_row(row: RowMapping) -> SubleaseListing:
+    details = row["posting_details"] or {}
+    return SubleaseListing(
+        id=row["id"],
+        title=details.get("title") or row["address"],
+        posterName=row["poster_name"],
+        campus=row["campus"],
+        city=row["city"],
+        address=row["address"],
+        bedroom=row["bedroom"],
+        bathroom=row["bathroom"],
+        square_ft=row["square_ft"],
+        monthly_price=row["price_monthly"],
+        available_from=row["available_from"],
+        available_to=row["available_to"],
+        description=row["description"],
+        amenities=row["amenities"] or [],
+        unit_type=row["unit_type"],
+        roommates_remaining=row["roommates_remaining"],
+        furnished=row["furnished"],
+        security_deposit=row["security_deposit"],
+        sublet_reason=row["sublet_reason"],
+        photo_paths=details.get("photoPaths", []),
+    )
+
+
+SUBLEASE_SORTS = {
+    "recent": "listing.posted_at DESC",
+    "price_asc": "listing.price_monthly ASC",
+    "price_desc": "listing.price_monthly DESC",
+    "move_in": "listing.available_from ASC",
+}
+
+
+@router.get("/subleases", response_model=list[SubleaseListing])
+def get_subleases(
+    max_price: float | None = None,
+    home_type: Literal["room", "entire"] | None = None,
+    bedrooms: int | None = None,
+    furnished: bool | None = None,
+    term_start: date | None = None,
+    term_end: date | None = None,
+    amenities: Annotated[list[str] | None, Query()] = None,
+    sort: Literal["recent", "price_asc", "price_desc", "move_in"] = "recent",
+):
+    conditions = ["listing.type = 'SUBLEASE'", "listing.status = 'SHOWING'"]
+    query_params: dict[str, object] = {}
+
+    if max_price is not None:
+        conditions.append("listing.price_monthly <= :max_price")
+        query_params["max_price"] = max_price
+    if home_type == "room":
+        conditions.append(
+            "sublease_listing_detail.unit_type IN ('PRIVATE_ROOM', 'SHARED_ROOM')"
+        )
+    elif home_type == "entire":
+        conditions.append("sublease_listing_detail.unit_type = 'ENTIRE_UNIT'")
+    if bedrooms is not None:
+        conditions.append("listing.bedroom >= :bedrooms")
+        query_params["bedrooms"] = bedrooms
+    if furnished is True:
+        conditions.append("sublease_listing_detail.furnished IS TRUE")
+    if term_start is not None and term_end is not None:
+        conditions.append(
+            "listing.available_from <= :term_end AND "
+            "(listing.available_to IS NULL OR listing.available_to >= :term_start)"
+        )
+        query_params["term_start"] = term_start
+        query_params["term_end"] = term_end
+
+    query = f"""
+        SELECT listing.*, campus.campus, users.name AS poster_name,
+               sublease_listing_detail.unit_type,
+               sublease_listing_detail.roommates_remaining,
+               sublease_listing_detail.furnished,
+               sublease_listing_detail.security_deposit,
+               sublease_listing_detail.sublet_reason
+        FROM listing
+        JOIN sublease_listing_detail ON sublease_listing_detail.listing_id = listing.id
+        JOIN campus ON campus.id = listing.campus
+        JOIN users ON users.id = listing.poster_id
+        WHERE {" AND ".join(conditions)}
+        ORDER BY {SUBLEASE_SORTS[sort]}
+    """
+
+    with db.engine.begin() as connection:
+        rows = connection.execute(sqlalchemy.text(query), query_params).mappings().all()
+
+        results = [sublease_from_row(row) for row in rows]
+        if amenities:
+            wanted = set(amenities)
+            results = [
+                result
+                for result in results
+                if wanted & set(result.amenities)
+            ]
+        return results
 
 
 @router.get("/saved", response_model=list[Listing])

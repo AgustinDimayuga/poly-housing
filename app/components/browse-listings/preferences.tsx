@@ -25,7 +25,6 @@ export default function Preferences({current} : {current: Current}) {
         <Form
           key={`${current.maxPrice}|${current.bedrooms}|${current.moveIn} | ${current.search}`}
           action="/listings"
-          scroll={false}
           className="mt-5 grid grid-cols-1 gap-x-5 sm:grid-cols-2 lg:grid-cols-1">
           <input type="hidden" name="search" value={current.search} />
           <div className="mb-5 flex items-center justify-between text-xs sm:col-span-2 lg:col-span-1">
