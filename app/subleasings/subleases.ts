@@ -32,11 +32,18 @@ export type SubleaseFilters = {
   termEnd?: string;
   amenities?: string[];
   sort?: SubleaseSort;
+  page?: number;
+  pageSize?: number;
+};
+
+export type SubleasesPage = {
+  items: Sublease[];
+  total: number;
 };
 
 export async function getSubleases(
   filters: SubleaseFilters = {}
-): Promise<Sublease[]> {
+): Promise<SubleasesPage> {
   const params = new URLSearchParams();
 
   if (filters.maxPrice !== undefined) {
@@ -60,6 +67,12 @@ export async function getSubleases(
   }
   if (filters.sort) {
     params.set("sort", filters.sort);
+  }
+  if (filters.page !== undefined) {
+    params.set("page", String(filters.page));
+  }
+  if (filters.pageSize !== undefined) {
+    params.set("page_size", String(filters.pageSize));
   }
 
   const response = await fetch(

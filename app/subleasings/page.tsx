@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Footer from "../components/browse-listings/footer";
 import Icon from "../components/browse-listings/icon-glyph";
+import PaginationNav from "../components/browse-listings/pagination-nav";
 import SortSelect from "../components/browse-listings/sort-select";
 import SubleaseCard from "../components/subleasings/sublease-card";
 import SubleasePreferences from "../components/subleasings/sublease-preferences";
@@ -23,6 +24,7 @@ type SearchParams = Promise<{
   furnished?: string;
   amenities?: string | string[];
   sort?: string;
+  page?: string;
 }>;
 
 const SORTS: SubleaseSort[] = [
@@ -32,6 +34,8 @@ const SORTS: SubleaseSort[] = [
   "move_in"
 ];
 
+const PAGE_SIZE = 12;
+
 export default async function SubleasingsPage({
   searchParams
 }: {
@@ -39,7 +43,7 @@ export default async function SubleasingsPage({
 }) {
   await requireUser(); // logged-out users get sent to /login
   const sp = await searchParams;
-  const homeType =
+  const homeType: "room" | "entire" | undefined =
     sp.home_type === "room" || sp.home_type === "entire"
       ? sp.home_type
       : undefined;
@@ -53,7 +57,7 @@ export default async function SubleasingsPage({
       : [sp.amenities]
     : [];
 
-  const subleases = await getSubleases({
+  const baseFilters = {
     maxPrice: sp.max_price ? Number(sp.max_price) : undefined,
     homeType,
     bedrooms: sp.bedrooms ? Number(sp.bedrooms) : undefined,
@@ -62,7 +66,53 @@ export default async function SubleasingsPage({
     termEnd: term?.end,
     amenities: selectedAmenities,
     sort
+  };
+
+  // clamp so ?page=999 or ?page=abc doesn't break anything
+  const requestedPage = Number(sp.page);
+  const initialPage =
+    Number.isInteger(requestedPage) && requestedPage >= 1
+      ? requestedPage
+      : 1;
+
+  const { items, total } = await getSubleases({
+    ...baseFilters,
+    page: initialPage,
+    pageSize: PAGE_SIZE
   });
+
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const currentPage = Math.min(initialPage, totalPages);
+
+  // requested page was out of range (e.g. filters changed since the link was made) - refetch the clamped page
+  const subleases =
+    currentPage === initialPage
+      ? items
+      : (
+          await getSubleases({
+            ...baseFilters,
+            page: currentPage,
+            pageSize: PAGE_SIZE
+          })
+        ).items;
+
+  const start = (currentPage - 1) * PAGE_SIZE;
+  // keeps the active filters when changing pages
+  const pageHref = (page: number) => {
+    const params = new URLSearchParams();
+    if (sp.home_type) params.set("home_type", sp.home_type);
+    if (sp.max_price) params.set("max_price", sp.max_price);
+    if (sp.bedrooms) params.set("bedrooms", sp.bedrooms);
+    if (sp.term) params.set("term", sp.term);
+    if (sp.furnished) params.set("furnished", sp.furnished);
+    for (const amenity of selectedAmenities) {
+      params.append("amenities", amenity);
+    }
+    if (sort !== "recent") params.set("sort", sort);
+    if (page > 1) params.set("page", String(page));
+    const qs = params.toString();
+    return qs ? `/subleasings?${qs}` : "/subleasings";
+  };
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -106,10 +156,17 @@ export default async function SubleasingsPage({
             className="min-w-0"
             aria-label="Sublease results">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-xl font-medium tracking-tight">
-                {subleases.length} student-posted{" "}
-                {subleases.length === 1 ? "opportunity" : "opportunities"}
-              </h2>
+              <div>
+                <h2 className="text-xl font-medium tracking-tight">
+                  {total} student-posted{" "}
+                  {total === 1 ? "opportunity" : "opportunities"}
+                </h2>
+                <p className="mt-1 text-sm text-muted">
+                  {total === 0
+                    ? "No subleases found"
+                    : `showing ${start + 1}-${start + subleases.length} of ${total} in San Luis Obispo`}
+                </p>
+              </div>
               <SortSelect current={sort} />
             </div>
             {subleases.length > 0 ? (
@@ -137,6 +194,20 @@ export default async function SubleasingsPage({
                 </Link>
                 .
               </p>
+            )}
+            {totalPages > 1 && (
+              <PaginationNav
+                pages={Array.from({ length: totalPages }, (_, i) => ({
+                  page: i + 1,
+                  href: pageHref(i + 1)
+                }))}
+                currentPage={currentPage}
+                nextHref={
+                  currentPage < totalPages
+                    ? pageHref(currentPage + 1)
+                    : null
+                }
+              />
             )}
           </section>
         </div>

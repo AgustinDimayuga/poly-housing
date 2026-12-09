@@ -461,6 +461,11 @@ class SubleaseListing(BaseModel):
     photo_paths: list[str] = Field(default_factory=list)
 
 
+class SubleasesPage(BaseModel):
+    items: list[SubleaseListing]
+    total: int
+
+
 def sublease_from_row(row: RowMapping) -> SubleaseListing:
     details = row["posting_details"] or {}
     return SubleaseListing(
@@ -495,7 +500,7 @@ SUBLEASE_SORTS = {
 }
 
 
-@router.get("/subleases", response_model=list[SubleaseListing])
+@router.get("/subleases", response_model=SubleasesPage)
 def get_subleases(
     max_price: float | None = None,
     home_type: Literal["room", "entire"] | None = None,
@@ -505,6 +510,8 @@ def get_subleases(
     term_end: date | None = None,
     amenities: Annotated[list[str] | None, Query()] = None,
     sort: Literal["recent", "price_asc", "price_desc", "move_in"] = "recent",
+    page: int = Query(1, ge=1),
+    page_size: int = Query(12, ge=1, le=100),
 ):
     conditions = ["listing.type = 'SUBLEASE'", "listing.status = 'SHOWING'"]
     query_params: dict[str, object] = {}
@@ -557,7 +564,10 @@ def get_subleases(
                 for result in results
                 if wanted & set(result.amenities)
             ]
-        return results
+
+        total = len(results)
+        start = (page - 1) * page_size
+        return SubleasesPage(items=results[start : start + page_size], total=total)
 
 
 class MyListingSummary(BaseModel):
