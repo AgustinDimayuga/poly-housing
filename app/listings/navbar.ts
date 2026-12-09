@@ -3,8 +3,14 @@ import { Listing } from "./listings";
 export type ListingSort = "recent" | "price_asc" | "price_desc" | "move_in";
 
 export type ListingFilters = {
+  minPrice?: number;
   maxPrice?: number;
   bedrooms?: number;
+  bathrooms?: number;
+  minSqft?: number;
+  maxSqft?: number;
+  types?: string[];
+  amenities?: string[];
   moveIn?: string;
   search?: string;
   sort?: ListingSort;
@@ -22,11 +28,29 @@ export async function filterListingsfilters(
 ): Promise<ListingsPage> {
   const params = new URLSearchParams();
 
+  if (filters.minPrice !== undefined) {
+    params.set("min_price", String(filters.minPrice));
+  }
   if (filters.maxPrice !== undefined) {
     params.set("max_price", String(filters.maxPrice));
   }
   if (filters.bedrooms !== undefined) {
     params.set("bedrooms", String(filters.bedrooms));
+  }
+  if (filters.bathrooms !== undefined) {
+    params.set("bathrooms", String(filters.bathrooms));
+  }
+  if (filters.minSqft !== undefined) {
+    params.set("min_sqft", String(filters.minSqft));
+  }
+  if (filters.maxSqft !== undefined) {
+    params.set("max_sqft", String(filters.maxSqft));
+  }
+  for (const type of filters.types ?? []) {
+    params.append("type", type);
+  }
+  for (const amenity of filters.amenities ?? []) {
+    params.append("amenities", amenity);
   }
   if (filters.moveIn) {
     params.set("move_in", filters.moveIn);
@@ -44,7 +68,7 @@ export async function filterListingsfilters(
     params.set("page_size", String(filters.pageSize));
   }
   const response = await fetch(
-    `${process.env.API_URL}/listings/filter?${params}`,
+    `${process.env.API_URL}/listings?${params}`,
     { cache: "no-store" }
   );
 

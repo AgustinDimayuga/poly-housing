@@ -45,7 +45,7 @@ type ListingDetails = {
 
 export async function getListings(): Promise<Listing[]> {
   const response = await fetch(
-    `${process.env.API_URL}/listings/all`,
+    `${process.env.API_URL}/listings?page_size=100`,
     {
       cache: "no-store"
     }
@@ -57,7 +57,8 @@ export async function getListings(): Promise<Listing[]> {
     );
   }
 
-  return response.json();
+  const page: { items: Listing[]; total: number } = await response.json();
+  return page.items;
 }
 
 export async function getListing(

@@ -5,8 +5,14 @@ import Link from "next/link";
 import Form from "next/form";
 
 type Current = {
+   minPrice: string;
    maxPrice: string;
    bedrooms: string ;
+   bathrooms: string;
+   minSqft: string;
+   maxSqft: string;
+   types: string[];
+   amenities: string[];
    moveIn: string;
    search : string
   };
@@ -23,7 +29,7 @@ export default function Preferences({current} : {current: Current}) {
           Your preferences
         </h2>
         <Form
-          key={`${current.maxPrice}|${current.bedrooms}|${current.moveIn} | ${current.search}`}
+          key={`${current.minPrice}|${current.maxPrice}|${current.bedrooms}|${current.bathrooms}|${current.minSqft}|${current.maxSqft}|${current.types.join(",")}|${current.amenities.join(",")}|${current.moveIn} | ${current.search}`}
           action="/listings"
           className="mt-5 grid grid-cols-1 gap-x-5 sm:grid-cols-2 lg:grid-cols-1">
           <input type="hidden" name="search" value={current.search} />
@@ -36,7 +42,17 @@ export default function Preferences({current} : {current: Current}) {
               </Link>
           </div>
 
-          <div className="mb-5 [&>div]:gap-2">
+          <div className="mb-5 grid grid-cols-2 gap-2 sm:col-span-2 lg:col-span-1 [&>div]:gap-2">
+            <Textbox
+              id="browse-min-rent"
+              name="min_price"
+              type="number"
+              min="0"
+              placeholder="e.g. 1000"
+              defaultValue={current.minPrice}
+              className="w-full">
+              Min monthly rent
+            </Textbox>
             <Textbox
               id="browse-rent"
               name="max_price"
@@ -53,12 +69,13 @@ export default function Preferences({current} : {current: Current}) {
             <legend className="mb-2 text-[13px] font-medium">
               Bedrooms
             </legend>
-            <div className="grid grid-cols-4 gap-1 rounded-full bg-paper p-1 text-sm">
+            <div className="grid grid-cols-5 gap-1 rounded-full bg-paper p-1 text-sm">
               {[
+                { label: "Any", value: "" },
                 { label: "1", value: "1" },
                 { label: "2", value: "2" },
                 { label: "3", value: "3" },
-                 { label: "4+", value: "" },
+                { label: "4+", value: "4" },
               ].map((opt) => (
                 <label key={opt.label} className="cursor-pointer">
                   <input
@@ -76,6 +93,57 @@ export default function Preferences({current} : {current: Current}) {
             </div>
           </fieldset>
 
+          <fieldset className="mb-5 min-w-0">
+            <legend className="mb-2 text-[13px] font-medium">
+              Bathrooms
+            </legend>
+            <div className="grid grid-cols-5 gap-1 rounded-full bg-paper p-1 text-sm">
+              {[
+                { label: "Any", value: "" },
+                { label: "1+", value: "1" },
+                { label: "2+", value: "2" },
+                { label: "3+", value: "3" },
+                { label: "4+", value: "4" },
+              ].map((opt) => (
+                <label key={opt.label} className="cursor-pointer">
+                  <input
+                    type="radio"
+                    name="bathrooms"
+                    value={opt.value}
+                    defaultChecked={current.bathrooms === opt.value}
+                    className="peer sr-only"
+                  />
+                  <span className="grid h-10 place-items-center rounded-full transition-colors peer-checked:bg-ink peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-brand hover:bg-white">
+                    {opt.label}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <div className="mb-5 grid grid-cols-2 gap-2 sm:col-span-2 lg:col-span-1 [&>div]:gap-2">
+            <Textbox
+              id="browse-min-sqft"
+              name="min_sqft"
+              type="number"
+              min="0"
+              placeholder="e.g. 500"
+              defaultValue={current.minSqft}
+              className="w-full">
+              Min sq. ft
+            </Textbox>
+            <Textbox
+              id="browse-max-sqft"
+              name="max_sqft"
+              type="number"
+              min="0"
+              placeholder="e.g. 1500"
+              defaultValue={current.maxSqft}
+              className="w-full">
+              Max sq. ft
+            </Textbox>
+          </div>
+
 
           <div className="mb-5 min-w-0 [&>div]:gap-2">
             <Textbox
@@ -90,18 +158,22 @@ export default function Preferences({current} : {current: Current}) {
           {[
             {
               title: "Home type",
+              name: "type",
+              selected: current.types,
               options: [
-                { label: "House", checked: false },
-                { label: "Apartment", checked: false },
-                { label: "Studio", checked: false }
+                { label: "House", value: "House" },
+                { label: "Apartment", value: "Apartment" },
+                { label: "Studio", value: "Studio" }
               ]
             },
             {
               title: "Nice to have",
+              name: "amenities",
+              selected: current.amenities,
               options: [
-                { label: "In-unit laundry", checked: false },
-                { label: "Parking included", checked: false },
-                { label: "Pets allowed", checked: false }
+                { label: "In-unit laundry", value: "In-unit laundry" },
+                { label: "Parking included", value: "Parking" },
+                { label: "Pets allowed", value: "Pets allowed" }
               ]
             }
           ].map((group) => (
@@ -123,8 +195,9 @@ export default function Preferences({current} : {current: Current}) {
                     className="flex cursor-pointer items-center gap-2.5 text-sm text-ink/80">
                     <input
                       type="checkbox"
-                      defaultChecked={option.checked}
-
+                      name={group.name}
+                      value={option.value}
+                      defaultChecked={group.selected.includes(option.value)}
                       className="size-4 rounded accent-ink"
                     />
                     {option.label}

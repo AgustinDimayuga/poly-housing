@@ -12,13 +12,24 @@ import { type ListingSort } from "./navbar";
 // import { SearchParams } from "next/dist/server/request/search-params";
 
 type SearchParams = Promise<{ // NEXT.js automatically reads and parses into the page and we define it here (search it up or Ask Miguel )
+  min_price?: string;
   max_price?: string;
   bedrooms?: string;
+  bathrooms?: string;
+  min_sqft?: string;
+  max_sqft?: string;
+  type?: string | string[];
+  amenities?: string | string[];
   move_in?: string;
   search?:string;
   page?: string;
   sort?: string;
 }>;
+
+function toArray(value: string | string[] | undefined): string[] {
+  if (value === undefined) return [];
+  return Array.isArray(value) ? value : [value];
+}
 
 const SORTS: ListingSort[] = ["recent", "price_asc", "price_desc", "move_in"];
 
@@ -35,7 +46,7 @@ export default async function BrowseListingsPage({searchParams,} : { searchParam
   // changing this key forces the results Suspense boundary to remount
   // (instead of silently keeping the previous page's cards on screen)
   // so the skeleton shows immediately on sort/filter/page changes
-  const resultsKey = `${sp.search ?? ""}|${sp.max_price ?? ""}|${sp.bedrooms ?? ""}|${sp.move_in ?? ""}|${sort}|${sp.page ?? ""}`;
+  const resultsKey = `${sp.search ?? ""}|${sp.min_price ?? ""}|${sp.max_price ?? ""}|${sp.bedrooms ?? ""}|${sp.bathrooms ?? ""}|${sp.min_sqft ?? ""}|${sp.max_sqft ?? ""}|${toArray(sp.type).join(",")}|${toArray(sp.amenities).join(",")}|${sp.move_in ?? ""}|${sort}|${sp.page ?? ""}`;
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -69,8 +80,14 @@ export default async function BrowseListingsPage({searchParams,} : { searchParam
 
         <div className="mt-8 grid items-start gap-8 lg:grid-cols-[280px_minmax(0,1fr)]">
           <Preferences current={{
+            minPrice: sp.min_price ?? "",
             maxPrice: sp.max_price ?? "",
             bedrooms: sp.bedrooms ?? "",
+            bathrooms: sp.bathrooms ?? "",
+            minSqft: sp.min_sqft ?? "",
+            maxSqft: sp.max_sqft ?? "",
+            types: toArray(sp.type),
+            amenities: toArray(sp.amenities),
             moveIn: sp.move_in ?? "",
             search: sp.search ?? ""
           }}/>

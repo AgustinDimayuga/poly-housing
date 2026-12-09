@@ -6,12 +6,23 @@ import { filterListingsfilters, type ListingSort } from "../../listings/navbar";
 const PAGE_SIZE = 12;
 
 type Params = {
+  min_price?: string;
   max_price?: string;
   bedrooms?: string;
+  bathrooms?: string;
+  min_sqft?: string;
+  max_sqft?: string;
+  type?: string | string[];
+  amenities?: string | string[];
   move_in?: string;
   search?: string;
   page?: string;
 };
+
+function toArray(value: string | string[] | undefined): string[] {
+  if (value === undefined) return [];
+  return Array.isArray(value) ? value : [value];
+}
 
 export default async function ListingsResults({
   sp,
@@ -23,8 +34,14 @@ export default async function ListingsResults({
   savedIds: Set<number>;
 }) {
   const baseFilters = {
+    minPrice: sp.min_price ? Number(sp.min_price) : undefined,
     maxPrice: sp.max_price ? Number(sp.max_price) : undefined,
     bedrooms: sp.bedrooms ? Number(sp.bedrooms) : undefined,
+    bathrooms: sp.bathrooms ? Number(sp.bathrooms) : undefined,
+    minSqft: sp.min_sqft ? Number(sp.min_sqft) : undefined,
+    maxSqft: sp.max_sqft ? Number(sp.max_sqft) : undefined,
+    types: toArray(sp.type),
+    amenities: toArray(sp.amenities),
     moveIn: sp.move_in || undefined,
     search: sp.search || undefined,
     sort
@@ -63,8 +80,14 @@ export default async function ListingsResults({
   const pageHref = (page: number) => {
     const params = new URLSearchParams();
     if (sp.search) params.set("search", sp.search);
+    if (sp.min_price) params.set("min_price", sp.min_price);
     if (sp.max_price) params.set("max_price", sp.max_price);
     if (sp.bedrooms) params.set("bedrooms", sp.bedrooms);
+    if (sp.bathrooms) params.set("bathrooms", sp.bathrooms);
+    if (sp.min_sqft) params.set("min_sqft", sp.min_sqft);
+    if (sp.max_sqft) params.set("max_sqft", sp.max_sqft);
+    for (const type of toArray(sp.type)) params.append("type", type);
+    for (const amenity of toArray(sp.amenities)) params.append("amenities", amenity);
     if (sp.move_in) params.set("move_in", sp.move_in);
     if (sort !== "recent") params.set("sort", sort);
     if (page > 1) params.set("page", String(page));
