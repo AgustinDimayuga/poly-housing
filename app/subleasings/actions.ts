@@ -2,9 +2,11 @@
 
 import { cookies } from "next/headers";
 import {
-  amenities,
-  rentInclusions
-} from "../posting/fields";
+  selectedExtraLabels,
+  type ListingEditSubmission
+} from "../posting/edit-fields";
+import { saveListingEdit } from "../posting/edit-listing";
+import { amenities, rentInclusions } from "../posting/fields";
 import { unitTypes } from "./fields";
 
 const detailFields = [
@@ -30,7 +32,8 @@ type PublishResult = { id: number } | { error: string };
 export async function publishSublease(
   form: FormData,
   publishKey: string,
-  photoKeys: string[] = []
+  photoKeys: string[] = [],
+  edit?: ListingEditSubmission
 ): Promise<PublishResult> {
   const token = (await cookies()).get("session")?.value;
   if (!token)
@@ -63,18 +66,33 @@ export async function publishSublease(
     "phone",
     "email"
   ];
-  if (required.some((name) => !read(name))) {
+  const requiredOnEdit = [
+    "city",
+    "address",
+    "bedrooms",
+    "bathrooms",
+    "rent",
+    "available",
+    "unitType",
+    "roommatesRemaining"
+  ];
+  if (
+    (edit ? requiredOnEdit : required).some(
+      (name) => !read(name)
+    )
+  ) {
     return {
-      error: "Complete the required fields before posting."
+      error: "Complete the required fields."
     };
   }
-  if (!confirmations.every(checked)) {
+  if (!edit && !confirmations.every(checked)) {
     return {
-      error:
-        "Confirm the eligibility and posting requirements."
+      error: "Confirm the eligibility and posting requirements."
     };
   }
-  if (!unitTypes.some(([value]) => value === read("unitType"))) {
+  if (
+    !unitTypes.some(([value]) => value === read("unitType"))
+  ) {
     return { error: "Choose a unit type." };
   }
 
@@ -95,7 +113,8 @@ export async function publishSublease(
     (area !== null && (!Number.isInteger(area) || area < 1)) ||
     !Number.isFinite(rent) ||
     rent < 0 ||
-    (deposit !== null && (!Number.isFinite(deposit) || deposit < 0)) ||
+    (deposit !== null &&
+      (!Number.isFinite(deposit) || deposit < 0)) ||
     !Number.isInteger(roommatesRemaining) ||
     roommatesRemaining < 0
   ) {
@@ -107,7 +126,7 @@ export async function publishSublease(
 
   const available = read("available");
   const leaseEnd = read("leaseEnd");
-  if (available >= leaseEnd) {
+  if (leaseEnd && available >= leaseEnd) {
     return {
       error: "The move-out date must be after the move-in date."
     };
@@ -124,8 +143,45 @@ export async function publishSublease(
     ...Object.fromEntries(
       detailCheckboxes.map((name) => [name, checked(name)])
     ),
-    rentInclusions: selectedLabels(rentInclusions)
+    rentInclusions: [
+      ...selectedLabels(rentInclusions),
+      ...(edit ? selectedExtraLabels(form, "inclusion:") : [])
+    ]
   };
+
+  const fields = {
+    city: read("city"),
+    type: "SUBLEASE",
+    bedroom: bedrooms,
+    bathroom: bathrooms,
+    square_ft: area,
+    monthly_price: rent,
+    available_from: available,
+    available_to: leaseEnd || null,
+    address: read("address"),
+    description: read("description"),
+    amenities: [
+      ...selectedLabels(amenities),
+      ...(edit ? selectedExtraLabels(form, "amenity:") : [])
+    ],
+    posting_details: details
+  };
+  const sublease = {
+    unit_type: read("unitType"),
+    roommates_remaining: roommatesRemaining,
+    furnished: checked("furnished"),
+    security_deposit: deposit,
+    sublet_reason: read("subletReason") || null
+  };
+
+  if (edit)
+    return saveListingEdit(
+      token,
+      edit,
+      publishKey,
+      read("status"),
+      { ...fields, sublease }
+    );
 
   try {
     const response = await fetch(
@@ -137,27 +193,12 @@ export async function publishSublease(
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
+          ...fields,
+          campus: "Cal Poly SLO",
+          status: "SHOWING",
           publish_key: publishKey,
           photo_keys: photoKeys,
-          campus: "Cal Poly SLO",
-          city: read("city"),
-          type: "SUBLEASE",
-          bedroom: bedrooms,
-          bathroom: bathrooms,
-          square_ft: area,
-          monthly_price: rent,
-          available_from: available,
-          available_to: leaseEnd,
-          status: "SHOWING",
-          address: read("address"),
-          description: read("description"),
-          amenities: selectedLabels(amenities),
-          posting_details: details,
-          unit_type: read("unitType"),
-          roommates_remaining: roommatesRemaining,
-          furnished: checked("furnished"),
-          security_deposit: deposit,
-          sublet_reason: read("subletReason") || null
+          ...sublease
         })
       }
     );

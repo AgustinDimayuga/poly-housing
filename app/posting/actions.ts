@@ -1,6 +1,14 @@
 "use server";
 
 import { cookies } from "next/headers";
+import {
+  selectedExtraLabels,
+  type ListingEditSubmission
+} from "./edit-fields";
+import {
+  saveListingEdit,
+  verifyListingPhotos
+} from "./edit-listing";
 import { getUser } from "../shared/auth";
 import {
   amenities,
@@ -119,7 +127,8 @@ export async function prepareListingPhotoUploads(
 export async function publishListing(
   form: FormData,
   publishKey: string,
-  photoKeys: string[] = []
+  photoKeys: string[] = [],
+  edit?: ListingEditSubmission
 ): Promise<PublishResult> {
   const token = (await cookies()).get("session")?.value;
   if (!token)
@@ -154,18 +163,33 @@ export async function publishListing(
     "phone",
     "email"
   ];
-  if (required.some((name) => !read(name))) {
+  const requiredOnEdit = [
+    "city",
+    "address",
+    "bedrooms",
+    "bathrooms",
+    "rent",
+    "available"
+  ];
+  if (
+    (edit ? requiredOnEdit : required).some(
+      (name) => !read(name)
+    )
+  ) {
     return {
-      error: "Complete the required fields before publishing."
+      error: "Complete the required fields."
     };
   }
-  if (!confirmations.every(checked)) {
+  if (!edit && !confirmations.every(checked)) {
     return {
       error:
         "Confirm the student eligibility and publishing requirements."
     };
   }
-  if (!propertyTypes.includes(read("propertyType"))) {
+  if (
+    (!edit || read("propertyType")) &&
+    !propertyTypes.includes(read("propertyType"))
+  ) {
     return { error: "Choose a property type." };
   }
 
@@ -198,7 +222,7 @@ export async function publishListing(
     };
   }
 
-  if (photoKeys.length > 0) {
+  if (!edit && photoKeys.length > 0) {
     if (!validPhotoKeys(publishKey, photoKeys))
       return {
         error: "Check your listing photos and try again."
@@ -214,22 +238,14 @@ export async function publishListing(
         return {
           error: "Listing photo storage is not configured yet."
         };
-
-      const checks = await Promise.all(
-        photoKeys.map(async (key) => {
-          const info = await storage.info(
-            listingPhotoPath(user.id, publishKey, key)
-          );
-          return (
-            info &&
-            info.size > 0 &&
-            info.size <= MAX_PHOTO_BYTES &&
-            photoExtension(info.type) &&
-            key.endsWith(`.${photoExtension(info.type)}`)
-          );
-        })
-      );
-      if (!checks.every(Boolean))
+      if (
+        !(await verifyListingPhotos(
+          user.id,
+          storage,
+          publishKey,
+          photoKeys
+        ))
+      )
         return {
           error:
             "Some photos didn't finish uploading. Try publishing again."
@@ -253,8 +269,41 @@ export async function publishListing(
     ...Object.fromEntries(
       detailCheckboxes.map((name) => [name, checked(name)])
     ),
-    rentInclusions: selectedLabels(rentInclusions)
+    rentInclusions: [
+      ...selectedLabels(rentInclusions),
+      ...(edit ? selectedExtraLabels(form, "inclusion:") : [])
+    ]
   };
+
+  const fields = {
+    city: read("city"),
+    type:
+      !edit && read("propertyType") === "Subleasing"
+        ? "SUBLEASE"
+        : "RENT",
+    bedroom: bedrooms,
+    bathroom: bathrooms,
+    square_ft: area,
+    monthly_price: rent,
+    available_from: available,
+    available_to: leaseEnd || null,
+    address: read("address"),
+    description: read("description"),
+    amenities: [
+      ...selectedLabels(amenities),
+      ...(edit ? selectedExtraLabels(form, "amenity:") : [])
+    ],
+    posting_details: details
+  };
+
+  if (edit)
+    return saveListingEdit(
+      token,
+      edit,
+      publishKey,
+      read("status"),
+      fields
+    );
 
   try {
     const response = await fetch(
@@ -266,25 +315,11 @@ export async function publishListing(
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
-          publish_key: publishKey,
-          photo_keys: photoKeys,
+          ...fields,
           campus: "Cal Poly SLO",
-          city: read("city"),
-          type:
-            read("propertyType") === "Subleasing"
-              ? "SUBLEASE"
-              : "RENT",
-          bedroom: bedrooms,
-          bathroom: bathrooms,
-          square_ft: area,
-          monthly_price: rent,
-          available_from: available,
-          available_to: leaseEnd || null,
           status: "SHOWING",
-          address: read("address"),
-          description: read("description"),
-          amenities: selectedLabels(amenities),
-          posting_details: details
+          publish_key: publishKey,
+          photo_keys: photoKeys
         })
       }
     );

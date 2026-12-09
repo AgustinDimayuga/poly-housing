@@ -10,7 +10,11 @@ import ListingReviews from "../components/listing/reviews";
 import ListingSummary from "../components/listing/summary";
 import Title from "../components/listing/titles";
 import BookmarkButton from "../components/saved/bookmark-button";
-import { formatDate, formatPrice } from "../listings/format";
+import {
+  formatDate,
+  formatPrice,
+  listingEditHref
+} from "../listings/format";
 import { getListing } from "../listings/listings";
 import { getOwnReview } from "../reviews/review-draft";
 import { getSavedListings } from "../saved/listings";
@@ -171,7 +175,16 @@ export default async function ListingPage({
               <Bubble variant="Message">{availability}</Bubble>
             </div>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            {user.id === listing.posterId && (
+              <Link
+                href={listingEditHref(listing.id)}
+                className="inline-flex h-11 items-center rounded-full bg-white px-5 text-sm font-medium ring-1 ring-line ring-inset hover:bg-sand">
+                {listing.type === "SUBLEASE"
+                  ? "Edit sublease"
+                  : "Edit listing"}
+              </Link>
+            )}
             <BookmarkButton
               key={listing.id}
               listingId={listing.id}

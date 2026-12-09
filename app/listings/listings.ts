@@ -62,7 +62,10 @@ export async function getListings(): Promise<Listing[]> {
 
 export async function getListing(
   id: string
-): Promise<(Listing & { details?: ListingDetails }) | null> {
+): Promise<
+  | (Listing & { posterId: number; details?: ListingDetails })
+  | null
+> {
   if (!/^[1-9]\d{0,9}$/.test(id) || Number(id) > 2147483647)
     return null;
   const response = await fetch(

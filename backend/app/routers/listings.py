@@ -1,12 +1,13 @@
+import re
 from datetime import date, datetime
-from typing import Annotated, Literal, Union
+from typing import Annotated, Literal
 from uuid import UUID
 
 import sqlalchemy
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints, model_validator
 from sqlalchemy import JSON
-from sqlalchemy.engine import RowMapping
+from sqlalchemy.engine import Connection, RowMapping
 
 from app import db
 from app.model import Role, TokenData
@@ -16,8 +17,7 @@ from app.user_helper import get_token_data
 router = APIRouter(prefix="/listings", tags=["listings"])
 
 
-class ListingFields(BaseModel):
-    campus: str
+class ListingContent(BaseModel):
     city: str
     type: str
     bedroom: int
@@ -30,6 +30,10 @@ class ListingFields(BaseModel):
     address: str
     description: str
     amenities: list[str]
+
+
+class ListingFields(ListingContent):
+    campus: str
 
 
 class Listing(ListingFields):
@@ -81,12 +85,10 @@ def public_posting_details(details: dict | None) -> dict[str, str | bool | list[
     return public
 
 
-PhotoKey = Annotated[
-    str,
-    StringConstraints(
-        pattern=r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png)$"
-    ),
-]
+PHOTO_KEY_PATTERN = re.compile(
+    r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png)$"
+)
+PhotoKey = Annotated[str, StringConstraints(pattern=PHOTO_KEY_PATTERN.pattern)]
 
 
 class PublishRentListing(ListingFields):
@@ -97,12 +99,7 @@ class PublishRentListing(ListingFields):
     photo_keys: list[PhotoKey] = Field(default_factory=list, max_length=10)
 
 
-class PublishSubleaseListing(ListingFields):
-    type: Literal["SUBLEASE"]
-    status: Literal["SHOWING"]
-    publish_key: UUID
-    posting_details: dict[str, str | bool | list[str]]
-    photo_keys: list[PhotoKey] = Field(default_factory=list, max_length=10)
+class SubleaseDetails(BaseModel):
     unit_type: Literal["PRIVATE_ROOM", "SHARED_ROOM", "ENTIRE_UNIT"]
     roommates_remaining: int = Field(ge=0)
     furnished: bool
@@ -110,21 +107,37 @@ class PublishSubleaseListing(ListingFields):
     sublet_reason: str | None = None
 
 
+class PublishSubleaseListing(ListingFields, SubleaseDetails):
+    type: Literal["SUBLEASE"]
+    status: Literal["SHOWING"]
+    publish_key: UUID
+    posting_details: dict[str, str | bool | list[str]]
+    photo_keys: list[PhotoKey] = Field(default_factory=list, max_length=10)
+
+
 PublishListing = Annotated[
-    Union[PublishRentListing, PublishSubleaseListing],
+    PublishRentListing | PublishSubleaseListing,
     Field(discriminator="type"),
 ]
 
 
-class Update_listing(BaseModel):
-    id: int
-    type: str
-    monthly_price: int
-    available_from: date
-    available_to: date
-    status: str
-    description: str
-    amenities: list[str]
+class EditableListing(ListingDetail):
+    sublease: SubleaseDetails | None = None
+
+
+class UpdateListing(ListingContent):
+    type: Literal["RENT", "SUBLEASE"]
+    status: Literal["SHOWING", "APPLICATION", "PENDING"]
+    posting_details: dict[str, str | bool | list[str]]
+    upload_key: UUID
+    photos: list[str] = Field(max_length=10)
+    sublease: SubleaseDetails | None = None
+
+    @model_validator(mode="after")
+    def validate_sublease(self):
+        if (self.type == "SUBLEASE") != (self.sublease is not None):
+            raise ValueError("Provide sublease details for a sublease.")
+        return self
 
 
 """ Should we lowercase the campus names to avoid databse query errors?"""
@@ -168,42 +181,36 @@ def publish_listing(
         ],
     }
     listing_id = insert_listing(listing, token.sub, listing.publish_key, details)
-    if isinstance(listing, PublishSubleaseListing):
-        upsert_sublease_detail(listing_id, listing)
     return {"id": listing_id}
 
 
-def upsert_sublease_detail(listing_id: int, listing: PublishSubleaseListing) -> None:
-    with db.engine.begin() as connection:
-        connection.execute(
-            sqlalchemy.text("""
-                INSERT INTO sublease_listing_detail
-                    (listing_id, unit_type, roommates_remaining, furnished, security_deposit, sublet_reason)
-                VALUES (:listing_id, :unit_type, :roommates_remaining, :furnished, :security_deposit, :sublet_reason)
-                ON CONFLICT (listing_id) DO UPDATE SET
-                    unit_type = EXCLUDED.unit_type,
-                    roommates_remaining = EXCLUDED.roommates_remaining,
-                    furnished = EXCLUDED.furnished,
-                    security_deposit = EXCLUDED.security_deposit,
-                    sublet_reason = EXCLUDED.sublet_reason
-            """),
-            {
-                "listing_id": listing_id,
-                "unit_type": listing.unit_type,
-                "roommates_remaining": listing.roommates_remaining,
-                "furnished": listing.furnished,
-                "security_deposit": listing.security_deposit,
-                "sublet_reason": listing.sublet_reason,
-            },
-        )
+def upsert_sublease_detail(
+    connection: Connection, listing_id: int, listing: SubleaseDetails
+) -> None:
+    connection.execute(
+        sqlalchemy.text("""
+            INSERT INTO sublease_listing_detail
+                (listing_id, unit_type, roommates_remaining, furnished, security_deposit, sublet_reason)
+            VALUES (:listing_id, :unit_type, :roommates_remaining, :furnished, :security_deposit, :sublet_reason)
+            ON CONFLICT (listing_id) DO UPDATE SET
+                unit_type = EXCLUDED.unit_type,
+                roommates_remaining = EXCLUDED.roommates_remaining,
+                furnished = EXCLUDED.furnished,
+                security_deposit = EXCLUDED.security_deposit,
+                sublet_reason = EXCLUDED.sublet_reason
+        """),
+        {
+            "listing_id": listing_id,
+            "unit_type": listing.unit_type,
+            "roommates_remaining": listing.roommates_remaining,
+            "furnished": listing.furnished,
+            "security_deposit": listing.security_deposit,
+            "sublet_reason": listing.sublet_reason,
+        },
+    )
 
 
-def insert_listing(
-    listing: ListingFields,
-    poster_id: int,
-    publish_key: UUID | None = None,
-    posting_details: dict[str, str | bool | list[str]] | None = None,
-) -> int:
+def validate_listing_content(listing: ListingContent) -> None:
     if listing.bedroom < 0:
         raise HTTPException(status_code=422, detail="invalid bedroom number")
     if listing.bathroom <= 0:
@@ -217,6 +224,15 @@ def insert_listing(
         and listing.available_from >= listing.available_to
     ):
         raise HTTPException(status_code=422, detail="invalid date range for listing")
+
+
+def insert_listing(
+    listing: ListingFields,
+    poster_id: int,
+    publish_key: UUID | None = None,
+    posting_details: dict[str, str | bool | list[str]] | None = None,
+) -> int:
+    validate_listing_content(listing)
 
     with db.engine.begin() as connection:
         campus = connection.execute(
@@ -278,15 +294,17 @@ def insert_listing(
                 "posting_details": posting_details,
             },
         ).scalar_one_or_none()
-        if listing_id is not None:
-            return listing_id
-        return connection.execute(
-            sqlalchemy.text("""
-                SELECT id FROM listing
-                WHERE poster_id = :poster_id AND publish_key = :publish_key
-            """),
-            {"poster_id": poster_id, "publish_key": publish_key},
-        ).scalar_one()
+        if listing_id is None:
+            return connection.execute(
+                sqlalchemy.text("""
+                    SELECT id FROM listing
+                    WHERE poster_id = :poster_id AND publish_key = :publish_key
+                """),
+                {"poster_id": poster_id, "publish_key": publish_key},
+            ).scalar_one()
+        if isinstance(listing, PublishSubleaseListing):
+            upsert_sublease_detail(connection, listing_id, listing)
+        return listing_id
 
 
 ## Pagination Needs to be added to this endpoint to avoid it from crashing or slow queries
@@ -399,11 +417,11 @@ def search_listings(
         )
 
 
-def listing_from_row(listing: RowMapping) -> Listing:
+def listing_from_row(listing: RowMapping, *, campus: str | None = None) -> Listing:
     return Listing(
         id=listing["id"],
         posterId=listing["poster_id"],
-        campus=listing["campus"],
+        campus=campus if campus is not None else listing["campus"],
         city=listing["city"],
         type=listing["type"],
         bedroom=listing["bedroom"],
@@ -597,15 +615,10 @@ def my_listing_from_row(row: RowMapping) -> MyListingSummary:
 
 @router.get("/mine", response_model=MyListingsOverview)
 def get_my_listings(token: Annotated[TokenData, Depends(get_token_data)]):
-    if token.role != Role.REALTOR:
-        raise HTTPException(
-            status_code=403,
-            detail="Only realtor accounts have a listings dashboard.",
-        )
-
     with db.engine.begin() as connection:
-        rows = connection.execute(
-            sqlalchemy.text("""
+        rows = (
+            connection.execute(
+                sqlalchemy.text("""
                 SELECT listing.*, campus.campus,
                        COALESCE(saved.saved_count, 0) AS saved_count,
                        COALESCE(reviews.review_count, 0) AS review_count,
@@ -625,8 +638,11 @@ def get_my_listings(token: Annotated[TokenData, Depends(get_token_data)]):
                 WHERE listing.poster_id = :poster_id
                 ORDER BY listing.posted_at DESC
             """),
-            {"poster_id": token.sub},
-        ).mappings().all()
+                {"poster_id": token.sub},
+            )
+            .mappings()
+            .all()
+        )
 
         listings = [my_listing_from_row(row) for row in rows]
         total_reviews = sum(listing.review_count for listing in listings)
@@ -638,9 +654,7 @@ def get_my_listings(token: Annotated[TokenData, Depends(get_token_data)]):
             active_listings=sum(1 for l in listings if l.status == "SHOWING"),
             total_saved=sum(listing.saved_count for listing in listings),
             review_count=total_reviews,
-            avg_rating=round(rated_total / total_reviews, 1)
-            if total_reviews
-            else None,
+            avg_rating=round(rated_total / total_reviews, 1) if total_reviews else None,
             listings=listings,
         )
 
@@ -742,6 +756,47 @@ def get_listing(listing_id: int):
         )
 
 
+@router.get("/{listing_id}/edit", response_model=EditableListing)
+def get_editable_listing(
+    listing_id: Annotated[int, Path(gt=0, le=2147483647)],
+    token: Annotated[TokenData, Depends(get_token_data)],
+) -> EditableListing:
+    with db.engine.begin() as connection:
+        listing = (
+            connection.execute(
+                sqlalchemy.text("""
+                SELECT listing.*, campus.campus AS campus_name,
+                       sublease_listing_detail.unit_type,
+                       sublease_listing_detail.roommates_remaining,
+                       sublease_listing_detail.furnished,
+                       sublease_listing_detail.security_deposit,
+                       sublease_listing_detail.sublet_reason
+                FROM listing JOIN campus ON campus.id = listing.campus
+                LEFT JOIN sublease_listing_detail
+                    ON sublease_listing_detail.listing_id = listing.id
+                WHERE listing.id = :listing_id AND listing.poster_id = :poster_id
+                """),
+                {"listing_id": listing_id, "poster_id": token.sub},
+            )
+            .mappings()
+            .one_or_none()
+        )
+
+        if listing is None:
+            raise HTTPException(status_code=404, detail="Listing not found.")
+
+        details = listing["posting_details"] or {}
+        return EditableListing(
+            **listing_from_row(listing, campus=listing["campus_name"]).model_dump(),
+            details={
+                key: value for key, value in details.items() if key != "photoPaths"
+            },
+            sublease=SubleaseDetails.model_validate(listing)
+            if listing["unit_type"]
+            else None,
+        )
+
+
 ## quick revision will be needed to make sure it does'nt delete multiple rows when db heavily populated
 
 
@@ -783,52 +838,76 @@ def delete_listing(listing_id: int):
         )
 
 
-class successfull_mess(BaseModel):
-    message: str
+@router.put("/{listing_id}")
+def update_listing(
+    listing_id: Annotated[int, Path(gt=0, le=2147483647)],
+    listing: UpdateListing,
+    token: Annotated[TokenData, Depends(get_token_data)],
+) -> dict[str, int]:
+    validate_listing_content(listing)
 
-
-@router.put("/{update}", response_model=successfull_mess)
-def update_listing(listing: Update_listing):
-
-    if listing.monthly_price < 0:
-        raise HTTPException(status_code=401, detail="Monthly Price Cannot be Negative")
     with db.engine.begin() as connection:
-        id = connection.execute(
-            sqlalchemy.text("""
-                SELECT *
+        current = (
+            connection.execute(
+                sqlalchemy.text("""
+                SELECT type, posting_details
                 FROM listing
-                WHERE id = :listing_id
+                WHERE id = :listing_id AND poster_id = :poster_id
+                FOR UPDATE
                 """),
-            {"listing_id": listing.id},
-        ).one_or_none()
-
-        if id is None:
-            raise HTTPException(
-                status_code=401, detail="Listing could not be found in the database"
+                {"listing_id": listing_id, "poster_id": token.sub},
             )
+            .mappings()
+            .one_or_none()
+        )
+        if current is None:
+            raise HTTPException(status_code=404, detail="Listing not found.")
+        if current["type"] != listing.type:
+            raise HTTPException(
+                status_code=422, detail="Listing type cannot be changed."
+            )
+
+        details = current["posting_details"] or {}
+        existing_photos = set(details.get("photoPaths", []))
+        photo_paths = []
+        for photo in listing.photos:
+            if photo in existing_photos:
+                photo_paths.append(photo)
+            elif PHOTO_KEY_PATTERN.fullmatch(photo):
+                photo_paths.append(f"listings/{token.sub}/{listing.upload_key}/{photo}")
+            else:
+                raise HTTPException(
+                    status_code=409, detail="A photo is no longer on this listing."
+                )
+        if len(set(photo_paths)) != len(photo_paths):
+            raise HTTPException(
+                status_code=422, detail="Listing photos must be unique."
+            )
+
         connection.execute(
             sqlalchemy.text("""
                 UPDATE listing
-                SET type = :type ,
-                price_monthly = :price_monthly,
-                available_from = :available_from,
-                available_to = :available_to,
-                status = :status,
-                description = :description,
-                amenities = :amenities
-                WHERE listing.id = :listing_id
-                RETURNING *
-
-                """).bindparams(sqlalchemy.bindparam("amenities", type_=JSON)),
+                SET city = :city, bedroom = :bedroom, bathroom = :bathroom,
+                    square_ft = :square_ft, price_monthly = :monthly_price,
+                    available_from = :available_from, available_to = :available_to,
+                    status = :status, address = :address, description = :description,
+                    amenities = :amenities, posting_details = :posting_details
+                WHERE id = :listing_id AND poster_id = :poster_id
+                """).bindparams(
+                sqlalchemy.bindparam("amenities", type_=JSON),
+                sqlalchemy.bindparam("posting_details", type_=JSON),
+            ),
             {
-                "listing_id": listing.id,
-                "type": listing.type,
-                "price_monthly": listing.monthly_price,
-                "available_from": listing.available_from,
-                "available_to": listing.available_to,
-                "status": listing.status,
-                "description": listing.description,
-                "amenities": listing.amenities,
+                **listing.model_dump(),
+                "listing_id": listing_id,
+                "poster_id": token.sub,
+                "posting_details": {
+                    **details,
+                    **listing.posting_details,
+                    "photoPaths": photo_paths,
+                },
             },
         )
-        return successfull_mess(message="Listing Successfully Updated")
+        if listing.sublease is not None:
+            upsert_sublease_detail(connection, listing_id, listing.sublease)
+        return {"id": listing_id}

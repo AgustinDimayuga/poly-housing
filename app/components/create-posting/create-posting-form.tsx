@@ -9,11 +9,12 @@ import {
   type ChangeEvent,
   type FormEvent
 } from "react";
-import { formatDate, formatPrice } from "../../listings/format";
 import {
-  prepareListingPhotoUploads,
-  publishListing
-} from "../../posting/actions";
+  formatDate,
+  formatPrice,
+  listingHref
+} from "../../listings/format";
+import { publishListing } from "../../posting/actions";
 import {
   amenities,
   propertyTypes,
@@ -24,6 +25,14 @@ import {
   MAX_POSTING_PHOTOS,
   photoExtension
 } from "../../posting/photo-files";
+import {
+  listingStatuses,
+  type ListingEdit
+} from "../../posting/edit-fields";
+import {
+  uploadPostingPhotos,
+  type FormPhoto
+} from "../../posting/upload-photos";
 import Bubble from "../bubble";
 import Button from "../button";
 import Textarea from "../textarea";
@@ -37,18 +46,22 @@ import {
 
 const textareaClass = "min-h-28";
 
-type Photo = {
-  src: string;
-  name: string;
-  file: File;
-  key: string;
-};
-
-export default function CreatePostingForm() {
+export default function CreatePostingForm({
+  edit
+}: {
+  edit?: ListingEdit;
+}) {
   const [values, setValues] = useState<Record<string, string>>(
-    {}
+    edit?.values ?? {}
   );
-  const [photos, setPhotos] = useState<Photo[]>([]);
+  const [photos, setPhotos] = useState<FormPhoto[]>(
+    () =>
+      edit?.photos.map((path, index) => ({
+        path,
+        src: `/api/listing-photos/${edit.id}/${index}`,
+        name: `Photo ${index + 1}`
+      })) ?? []
+  );
   const [photoError, setPhotoError] = useState("");
   const [publishError, setPublishError] = useState("");
   const [listingId, setListingId] = useState<number | null>(
@@ -79,50 +92,35 @@ export default function CreatePostingForm() {
     setPublishError("");
     try {
       publishKey.current ??= crypto.randomUUID();
-      if (photos.length > 0) {
-        const prepared = await prepareListingPhotoUploads(
-          publishKey.current,
-          photos.map(({ key, file }) => ({
-            key,
-            type: file.type,
-            size: file.size
-          }))
-        );
-        if (!prepared.uploads) {
-          setPublishError(prepared.error);
-          return;
-        }
-        for (const [
-          index,
-          { url }
-        ] of prepared.uploads.entries()) {
-          if (url) {
-            const file = photos[index].file;
-            const response = await fetch(url, {
-              method: "PUT",
-              headers: { "Content-Type": file.type },
-              body: file,
-              signal: AbortSignal.timeout(120_000)
-            }).catch(() => null);
-            if (!response?.ok) {
-              setPublishError(
-                `Couldn't upload ${file.name}. Try publishing again.`
-              );
-              return;
-            }
-          }
-        }
+      const newPhotos = photos.filter(
+        (photo) => "file" in photo
+      );
+      const uploadError = await uploadPostingPhotos(
+        publishKey.current,
+        newPhotos
+      );
+      if (uploadError) {
+        setPublishError(uploadError);
+        return;
       }
       const result = await publishListing(
         formData,
         publishKey.current,
-        photos.map(({ key }) => key)
+        newPhotos.map((photo) => photo.key),
+        edit && {
+          id: edit.id,
+          photos: photos.map((photo) =>
+            "path" in photo ? photo.path : photo.key
+          )
+        }
       );
       if ("id" in result) setListingId(result.id);
       else setPublishError(result.error);
     } catch {
       setPublishError(
-        "The listing couldn't be published. Try again."
+        edit
+          ? "Couldn't save your changes. Try again."
+          : "The listing couldn't be published. Try again."
       );
     } finally {
       publishingRef.current = false;
@@ -202,8 +200,7 @@ export default function CreatePostingForm() {
 
   function removePhoto(src: string) {
     if (publishingRef.current) return;
-    URL.revokeObjectURL(src);
-    photoUrls.current.delete(src);
+    if (photoUrls.current.delete(src)) URL.revokeObjectURL(src);
     setPhotos((current) =>
       current.filter((photo) => photo.src !== src)
     );
@@ -382,6 +379,25 @@ export default function CreatePostingForm() {
     );
   }
 
+  if (listingId !== null && edit) {
+    return (
+      <div className="shell pt-10 pb-24 md:pt-16">
+        <section
+          className="surface max-w-lg space-y-4 p-6 sm:p-8"
+          role="status">
+          <h1 className="text-2xl font-medium tracking-tight">
+            Changes saved
+          </h1>
+          <Link
+            href={listingHref(listingId)}
+            className="inline-flex h-11 items-center rounded-full bg-ink px-5 text-sm font-medium text-white hover:bg-ink-soft">
+            View listing
+          </Link>
+        </section>
+      </div>
+    );
+  }
+
   if (listingId !== null) {
     return (
       <div className="shell pt-10 pb-24 md:pt-16">
@@ -407,57 +423,91 @@ export default function CreatePostingForm() {
 
   return (
     <div className="shell pt-10 pb-24 md:pt-16">
-      <div className="flex flex-wrap items-end justify-between gap-6">
-        <div>
-          <p className="eyebrow mb-4 text-brand">
-            For homeowners & realtors
-          </p>
-          <h1 className="text-[clamp(2.5rem,5.5vw,4.5rem)] leading-[1] font-medium tracking-[-0.035em]">
-            Make room for{" "}
-            <span className="font-serif font-normal italic">
-              students.
-            </span>
+      {edit ? (
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+          <h1 className="text-4xl font-medium tracking-tight">
+            Edit listing
           </h1>
-          <p className="mt-4 max-w-xl text-lg leading-relaxed text-muted">
-            Share the home, the timing and the full cost. All
-            PolyHousing listings must accept student applicants.
-          </p>
+          <Link
+            href={listingHref(edit.id)}
+            className="text-sm font-medium underline">
+            Back to listing
+          </Link>
         </div>
-        <Button variant="white">
-          <Icon name="save" /> Save draft
-        </Button>
-      </div>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-end justify-between gap-6">
+            <div>
+              <p className="eyebrow mb-4 text-brand">
+                For homeowners & realtors
+              </p>
+              <h1 className="text-[clamp(2.5rem,5.5vw,4.5rem)] leading-[1] font-medium tracking-[-0.035em]">
+                Make room for{" "}
+                <span className="font-serif font-normal italic">
+                  students.
+                </span>
+              </h1>
+              <p className="mt-4 max-w-xl text-lg leading-relaxed text-muted">
+                Share the home, the timing and the full cost.
+                All PolyHousing listings must accept student
+                applicants.
+              </p>
+            </div>
+            <Button variant="white">
+              <Icon name="save" /> Save draft
+            </Button>
+          </div>
 
-      <div className="my-8 flex flex-wrap items-center justify-between gap-3 rounded-full bg-white px-3 py-2.5 pr-6 text-sm ring-1 ring-line ring-inset">
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="rounded-full bg-accent/15 px-3 py-1 text-xs font-medium text-[#8a6210]">
-            Draft
-          </span>
-          <span>
-            {title} · Your listing is not published yet.
-          </span>
-        </div>
-      </div>
+          <div className="my-8 flex flex-wrap items-center justify-between gap-3 rounded-full bg-white px-3 py-2.5 pr-6 text-sm ring-1 ring-line ring-inset">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="rounded-full bg-accent/15 px-3 py-1 text-xs font-medium text-[#8a6210]">
+                Draft
+              </span>
+              <span>
+                {title} · Your listing is not published yet.
+              </span>
+            </div>
+          </div>
+        </>
+      )}
 
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
         <form
           className="min-w-0 space-y-6"
           onSubmit={handlePublish}>
           <Section title="Property details">
+            {edit && (
+              <SelectField
+                label="Listing status *"
+                {...field("status")}
+                required>
+                {listingStatuses.map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </SelectField>
+            )}
             <div className="grid gap-5 sm:grid-cols-2">
               <Field
                 label="Listing title *"
                 placeholder="2-3 Word Description ( Ex: Slo House)"
                 {...field("title")}
-                required
+                required={!edit || Boolean(edit.values.title)}
               />
               <SelectField
                 label="Property type *"
                 {...field("propertyType")}
-                required>
-                {propertyTypes.map((item) => (
-                  <option key={item}>{item}</option>
-                ))}
+                required={
+                  !edit || Boolean(edit.values.propertyType)
+                }>
+                {propertyTypes
+                  .filter(
+                    (item) => !edit || item !== "Subleasing"
+                  )
+                  .map((item) => (
+                    <option key={item}>{item}</option>
+                  ))}
               </SelectField>
             </div>
             <Field
@@ -480,7 +530,7 @@ export default function CreatePostingForm() {
                 {...field("state")}
                 placeholder="State"
                 autoComplete="address-level1"
-                required
+                required={!edit || Boolean(edit.values.state)}
               />
               <Field
                 label="ZIP code *"
@@ -488,7 +538,7 @@ export default function CreatePostingForm() {
                 placeholder="Zip"
                 autoComplete="postal-code"
                 pattern="[0-9]{5}(-[0-9]{4})?"
-                required
+                required={!edit || Boolean(edit.values.zip)}
               />
               <Field
                 label="Bedrooms *"
@@ -519,7 +569,9 @@ export default function CreatePostingForm() {
             <Textarea
               {...field("description")}
               placeholder="Any other important information you would like to Add."
-              required
+              required={
+                !edit || Boolean(edit.values.description)
+              }
               className={textareaClass}>
               Describe the home *
             </Textarea>
@@ -529,13 +581,21 @@ export default function CreatePostingForm() {
                   {label}
                 </Checkbox>
               ))}
+              {edit?.extraAmenities.map((label) => (
+                <Checkbox
+                  key={label}
+                  {...checkbox("amenity:" + label)}>
+                  {label}
+                </Checkbox>
+              ))}
             </div>
           </Section>
 
           <Section title="Photos">
             <p className="text-sm leading-relaxed text-muted">
-              Photos upload when you publish. The first photo
-              becomes your listing cover.
+              {edit
+                ? "New photos upload when you save. The first photo is your listing cover."
+                : "Photos upload when you publish. The first photo becomes your listing cover."}
             </p>
             {photos.length > 0 && (
               <div className="grid grid-cols-3 gap-3">
@@ -555,6 +615,23 @@ export default function CreatePostingForm() {
                       <span className="glass absolute bottom-2 left-2 rounded-full px-2.5 py-0.5 text-[11px] font-medium">
                         Cover
                       </span>
+                    )}
+                    {edit && index > 0 && (
+                      <button
+                        type="button"
+                        disabled={publishing}
+                        aria-label={`Make ${photo.name} the cover photo`}
+                        className="glass absolute bottom-2 left-2 rounded-full px-2.5 py-0.5 text-[11px] font-medium"
+                        onClick={() =>
+                          setPhotos((current) => [
+                            photo,
+                            ...current.filter(
+                              ({ src }) => src !== photo.src
+                            )
+                          ])
+                        }>
+                        Set as cover
+                      </button>
                     )}
                     <button
                       type="button"
@@ -617,7 +694,11 @@ export default function CreatePostingForm() {
 
           <Section title="Student eligibility & availability">
             <div className="rounded-[1.25rem] bg-paper p-5">
-              <Checkbox {...checkbox("students")} required>
+              <Checkbox
+                {...checkbox("students")}
+                required={
+                  !edit || Boolean(edit.values.students)
+                }>
                 This property accepts undergraduate and graduate
                 student applicants. *
               </Checkbox>
@@ -636,7 +717,9 @@ export default function CreatePostingForm() {
               <SelectField
                 label="Lease length *"
                 {...field("leaseLength")}
-                required>
+                required={
+                  !edit || Boolean(edit.values.leaseLength)
+                }>
                 {[
                   "12 months",
                   "9 months",
@@ -658,7 +741,9 @@ export default function CreatePostingForm() {
                 {...field("residents")}
                 type="number"
                 min="1"
-                required
+                required={
+                  !edit || Boolean(edit.values.residents)
+                }
               />
             </div>
             <div className="space-y-3">
@@ -685,6 +770,7 @@ export default function CreatePostingForm() {
                 {...field("rent")}
                 type="number"
                 min="0"
+                step="0.01"
                 required
               />
               <Field
@@ -693,7 +779,8 @@ export default function CreatePostingForm() {
                 {...field("deposit")}
                 type="number"
                 min="0"
-                required
+                step="0.01"
+                required={!edit || Boolean(edit.values.deposit)}
               />
               <Field
                 label="Application fee · Per Person"
@@ -701,6 +788,7 @@ export default function CreatePostingForm() {
                 {...field("applicationFee")}
                 type="number"
                 min="0"
+                step="0.01"
               />
             </div>
             <div className="space-y-4 border-t border-line pt-6">
@@ -714,6 +802,13 @@ export default function CreatePostingForm() {
               <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
                 {rentInclusions.map(([key, label]) => (
                   <Checkbox key={key} {...checkbox(key)}>
+                    {label}
+                  </Checkbox>
+                ))}
+                {edit?.extraRentInclusions.map((label) => (
+                  <Checkbox
+                    key={label}
+                    {...checkbox("inclusion:" + label)}>
                     {label}
                   </Checkbox>
                 ))}
@@ -750,7 +845,7 @@ export default function CreatePostingForm() {
                 label="Your role *"
                 {...field("role")}
                 className="pr-2"
-                required>
+                required={!edit || Boolean(edit.values.role)}>
                 {[
                   "Property owner",
                   "Property manager",
@@ -763,7 +858,9 @@ export default function CreatePostingForm() {
                 label="Contact name *"
                 {...field("contactName")}
                 autoComplete="name"
-                required
+                required={
+                  !edit || Boolean(edit.values.contactName)
+                }
               />
               <Field
                 label="Business / organization"
@@ -775,7 +872,7 @@ export default function CreatePostingForm() {
                 {...field("phone")}
                 type="tel"
                 autoComplete="tel"
-                required
+                required={!edit || Boolean(edit.values.phone)}
               />
             </div>
             <Field
@@ -783,7 +880,7 @@ export default function CreatePostingForm() {
               {...field("email")}
               type="email"
               autoComplete="email"
-              required
+              required={!edit || Boolean(edit.values.email)}
             />
             <div className="grid gap-5 sm:grid-cols-2">
               <SelectField
@@ -821,11 +918,19 @@ export default function CreatePostingForm() {
           <section
             className="surface space-y-4 p-6 sm:p-8"
             aria-label="Review and publish">
-            <Checkbox {...checkbox("authorized")} required>
+            <Checkbox
+              {...checkbox("authorized")}
+              required={
+                !edit || Boolean(edit.values.authorized)
+              }>
               I’m authorized to list this property and the
               information above is accurate. *
             </Checkbox>
-            <Checkbox {...checkbox("guidelines")} required>
+            <Checkbox
+              {...checkbox("guidelines")}
+              required={
+                !edit || Boolean(edit.values.guidelines)
+              }>
               I agree to the listing guidelines and will
               consider student applicants. *
             </Checkbox>
@@ -847,8 +952,12 @@ export default function CreatePostingForm() {
                 <Button type="submit" loading={publishing}>
                   {!publishing && <Icon name="arrow" />}{" "}
                   {publishing
-                    ? "Publishing…"
-                    : "Publish listing"}
+                    ? edit
+                      ? "Saving…"
+                      : "Publishing…"
+                    : edit
+                      ? "Save changes"
+                      : "Publish listing"}
                 </Button>
               </div>
             </div>
