@@ -394,10 +394,7 @@ def list_listings(
         )
         query_params["amenities"] = expanded_amenities
     if move_in is not None:
-        conditions.append(
-            "listing.available_from <= :move_in AND "
-            "(listing.available_to IS NULL OR listing.available_to > :move_in)"
-        )
+        conditions.append("listing.available_from >= :move_in")
         query_params["move_in"] = move_in
     if search is not None and search.strip():
         conditions.append(
@@ -422,12 +419,14 @@ def list_listings(
         {where_clause}
     """
 
+    order_by = "listing.available_from ASC" if move_in is not None else LISTING_SORTS[sort]
+
     query = f"""
         SELECT listing.*, campus.campus
         FROM listing
         JOIN campus ON campus.id = listing.campus
         {where_clause}
-        ORDER BY {LISTING_SORTS[sort]}
+        ORDER BY {order_by}
         LIMIT :limit OFFSET :offset
     """
 
