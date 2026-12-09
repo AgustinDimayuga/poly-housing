@@ -35,6 +35,7 @@ export default async function ListingPage({
 }) {
   const { listingId } = await searchParams;
   if (listingId === undefined) redirect("/listings");
+
   if (typeof listingId !== "string") notFound();
   await requireUser();
   const listing = await getListing(listingId);
