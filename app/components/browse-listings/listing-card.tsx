@@ -41,9 +41,6 @@ export default function ListingCard({listing, saved = false}: {listing: Listing;
           saved={saved}
           className="absolute top-3 right-3 z-10"
         />
-        <span className="glass absolute bottom-3 left-3 rounded-full px-3 py-1 text-[11px] font-medium text-ink">
-          Students welcome
-        </span>
       </div>
       <div className="flex flex-1 flex-col px-3 pt-4 pb-3">
         <div className="flex items-baseline justify-between gap-3">
