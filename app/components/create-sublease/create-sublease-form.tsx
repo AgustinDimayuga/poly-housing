@@ -845,7 +845,7 @@ export default function CreateSubleaseForm({
             <SelectField
               label="Preferred contact method"
               {...field("contactMethod")}>
-              {["PolyHousing message", "Email", "Phone"].map(
+              {["Email", "Phone"].map(
                 (item) => (
                   <option key={item}>{item}</option>
                 )

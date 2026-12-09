@@ -886,7 +886,7 @@ export default function CreatePostingForm({
               <SelectField
                 label="Preferred contact method"
                 {...field("contactMethod")}>
-                {["PolyHousing message", "Email", "Phone"].map(
+                {["Email", "Phone"].map(
                   (item) => (
                     <option key={item}>{item}</option>
                   )
@@ -896,7 +896,6 @@ export default function CreatePostingForm({
                 label="Application destination"
                 {...field("applicationDestination")}>
                 {[
-                  "Request application by message",
                   "Request application by email"
                 ].map((item) => (
                   <option key={item}>{item}</option>
