@@ -15,6 +15,7 @@ type Current = {
   term: string;
   furnished: string;
   amenities: string[];
+  search: string;
 };
 
 export default function SubleasePreferences({
@@ -39,9 +40,10 @@ export default function SubleasePreferences({
           Your preferences
         </h2>
         <Form
-          key={`${current.homeType}|${current.maxPrice}|${current.bedrooms}|${current.term}|${current.furnished}|${current.amenities.join(",")}`}
+          key={`${current.homeType}|${current.maxPrice}|${current.bedrooms}|${current.term}|${current.furnished}|${current.amenities.join(",")}|${current.search}`}
           action="/subleasings"
           className="mt-5 grid grid-cols-1 gap-x-5 sm:grid-cols-2 lg:grid-cols-1">
+          <input type="hidden" name="search" value={current.search} />
           <div className="mb-5 flex items-center justify-between text-xs sm:col-span-2 lg:col-span-1">
             <p className="text-muted">Refine your search</p>
             <Link

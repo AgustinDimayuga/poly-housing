@@ -542,6 +542,7 @@ def get_subleases(
     term_start: date | None = None,
     term_end: date | None = None,
     amenities: Annotated[list[str] | None, Query()] = None,
+    search: str | None = None,
     sort: Literal["recent", "price_asc", "price_desc", "move_in"] = "recent",
     page: int = Query(1, ge=1),
     page_size: int = Query(12, ge=1, le=100),
@@ -570,6 +571,19 @@ def get_subleases(
         )
         query_params["term_start"] = term_start
         query_params["term_end"] = term_end
+    if search is not None and search.strip():
+        conditions.append(
+            "(listing.city ILIKE :search ESCAPE '\\' OR "
+            "listing.address ILIKE :search ESCAPE '\\' OR "
+            "campus.campus ILIKE :search ESCAPE '\\')"
+        )
+        escaped = (
+            search.strip()
+            .replace("\\", "\\\\")
+            .replace("%", "\\%")
+            .replace("_", "\\_")
+        )
+        query_params["search"] = f"%{escaped}%"
 
     query = f"""
         SELECT listing.*, campus.campus, users.name AS poster_name,

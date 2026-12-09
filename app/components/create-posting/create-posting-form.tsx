@@ -83,6 +83,13 @@ export default function CreatePostingForm({
     };
   }, []);
 
+  // The post button sits at the bottom of a long form - without this the
+  // skeleton (and the listing it resolves to) render below the fold.
+  useEffect(() => {
+    if (publishing && !edit)
+      window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [publishing, edit]);
+
   async function handlePublish(
     event: FormEvent<HTMLFormElement>
   ) {

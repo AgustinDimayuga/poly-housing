@@ -3,6 +3,7 @@ import Link from "next/link";
 import Footer from "../components/browse-listings/footer";
 import Icon from "../components/browse-listings/icon-glyph";
 import PaginationNav from "../components/browse-listings/pagination-nav";
+import SearchBar from "../components/browse-listings/search-bar";
 import SortSelect from "../components/browse-listings/sort-select";
 import SubleaseCard from "../components/subleasings/sublease-card";
 import SubleasePreferences from "../components/subleasings/sublease-preferences";
@@ -24,6 +25,7 @@ type SearchParams = Promise<{
   term?: string;
   furnished?: string;
   amenities?: string | string[];
+  search?: string;
   sort?: string;
   page?: string;
 }>;
@@ -66,6 +68,7 @@ export default async function SubleasingsPage({
     termStart: term?.start,
     termEnd: term?.end,
     amenities: selectedAmenities,
+    search: sp.search ?? "",
     sort
   };
 
@@ -113,6 +116,7 @@ export default async function SubleasingsPage({
     for (const amenity of selectedAmenities) {
       params.append("amenities", amenity);
     }
+    if (sp.search) params.set("search", sp.search);
     if (sort !== "recent") params.set("sort", sort);
     if (page > 1) params.set("page", String(page));
     const qs = params.toString();
@@ -146,6 +150,11 @@ export default async function SubleasingsPage({
           </Link>
         </section>
 
+        <SearchBar
+          action="/subleasings"
+          current={{ search: sp.search ?? "" }}
+        />
+
         <div className="mt-8 grid items-start gap-8 lg:grid-cols-[280px_minmax(0,1fr)]">
           <SubleasePreferences
             current={{
@@ -154,7 +163,8 @@ export default async function SubleasingsPage({
               bedrooms: sp.bedrooms ?? "",
               term: term?.value ?? "",
               furnished: sp.furnished ?? "",
-              amenities: selectedAmenities
+              amenities: selectedAmenities,
+              search: sp.search ?? ""
             }}
           />
           <section

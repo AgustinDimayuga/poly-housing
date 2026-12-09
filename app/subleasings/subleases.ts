@@ -31,6 +31,7 @@ export type SubleaseFilters = {
   termStart?: string;
   termEnd?: string;
   amenities?: string[];
+  search?: string;
   sort?: SubleaseSort;
   page?: number;
   pageSize?: number;
@@ -64,6 +65,9 @@ export async function getSubleases(
   }
   for (const amenity of filters.amenities ?? []) {
     params.append("amenities", amenity);
+  }
+  if (filters.search) {
+    params.set("search", filters.search);
   }
   if (filters.sort) {
     params.set("sort", filters.sort);

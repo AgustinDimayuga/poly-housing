@@ -4,15 +4,21 @@ import Icon from "./icon-glyph";
 
 type Current = {
   search: string;
-  maxPrice: string;
-  bedrooms: string;
-  moveIn: string;
+  maxPrice?: string;
+  bedrooms?: string;
+  moveIn?: string;
 };
-export default function SearchBar({current} : {current : Current}) {
+export default function SearchBar({
+  current,
+  action = "/listings"
+}: {
+  current: Current;
+  action?: string;
+}) {
   return (
     <Form
-      key={`${current.maxPrice}|${current.bedrooms}|${current.moveIn}|${current.search}`}
-      action="/listings"
+      key={`${current.maxPrice ?? ""}|${current.bedrooms ?? ""}|${current.moveIn ?? ""}|${current.search}`}
+      action={action}
       className="surface mt-8 flex flex-wrap items-center gap-2 rounded-[1.75rem] p-2 md:flex-nowrap md:rounded-full">
       <label htmlFor="browse" className="sr-only">
         City, neighborhood, or address
