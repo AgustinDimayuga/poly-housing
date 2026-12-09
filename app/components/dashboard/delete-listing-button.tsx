@@ -56,6 +56,8 @@ export default function DeleteListingButton({
     <div ref={containerRef} className="relative">
       <button
         type="button"
+        aria-haspopup="dialog"
+        aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
         className="rounded-full bg-white px-4 py-2 text-sm font-medium text-red-700 ring-1 ring-line ring-inset transition-colors hover:bg-red-50">
         Delete

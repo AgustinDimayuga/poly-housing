@@ -33,7 +33,7 @@ export default function DashboardListingRow({
     : null;
 
   return (
-    <li className="surface relative flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-5">
+    <li className="surface relative flex flex-col gap-4 p-4 has-[[aria-expanded=true]]:z-20 sm:flex-row sm:items-center sm:p-5">
       <div className="relative aspect-4/3 w-full shrink-0 overflow-hidden rounded-2xl bg-sand sm:w-32">
         {photo ? (
           <ImageWithSkeleton
