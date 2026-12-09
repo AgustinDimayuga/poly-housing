@@ -12,7 +12,7 @@ type PageLink = { page: number; href: string };
 // decouples the two so the user sees the jump instantly while the
 // next page streams in behind it.
 function scrollToTop() {
-  window.scrollTo({ top: 0, behavior: "instant" });
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 export default function PaginationNav({
