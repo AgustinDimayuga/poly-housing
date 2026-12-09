@@ -307,25 +307,6 @@ def insert_listing(
         return listing_id
 
 
-## Pagination Needs to be added to this endpoint to avoid it from crashing or slow queries
-@router.get("/all", response_model=list[Listing])
-def get_listings():
-    with db.engine.begin() as connection:
-        listings = (
-            connection.execute(
-                sqlalchemy.text("""
-                SELECT listing.*, campus.campus
-                FROM listing
-                JOIN Campus ON campus.id = listing.campus
-                """)
-            )
-            .mappings()
-            .all()
-        )
-
-        return [listing_from_row(listing) for listing in listings]
-
-
 class ListingsPage(BaseModel):
     items: list[Listing]
     total: int
@@ -338,21 +319,35 @@ LISTING_SORTS = {
     "move_in": "listing.available_from ASC",
 }
 
+# Older seed listings were written with a free-text amenities vocabulary that
+# predates the posting form's canonical labels (see app/posting/fields.ts on
+# the frontend). Expand each canonical label to every known synonym so the
+# filter still matches that older data instead of only exact-matching listings
+# created through the current posting form.
+AMENITY_SYNONYMS = {
+    "In-unit laundry": ["In-unit laundry", "Washer/Dryer", "Laundry On-Site"],
+    "Parking": ["Parking"],
+    "Pets allowed": ["Pets allowed", "Pet Friendly"],
+}
 
-# neeed to discuss how months will be handled to fiz query1
-@router.get("/filter", response_model=ListingsPage)
-def search_listings(
+
+@router.get("/", response_model=ListingsPage)
+def list_listings(
     min_price: int | None = None,
     max_price: int | None = None,
     bedrooms: int | None = None,
-    # type: str | None = None,
+    bathrooms: float | None = None,
+    min_sqft: int | None = None,
+    max_sqft: int | None = None,
+    property_type: Annotated[list[str] | None, Query(alias="type")] = None,
+    amenities: Annotated[list[str] | None, Query()] = None,
     move_in: date | None = None,
     search: str | None = None,
     sort: Literal["recent", "price_asc", "price_desc", "move_in"] = "recent",
     page: int = Query(1, ge=1),
     page_size: int = Query(12, ge=1, le=100),
 ):
-    conditions = []
+    conditions = ["listing.type = 'RENT'"]
     query_params = {}
 
     if min_price is not None:
@@ -363,8 +358,41 @@ def search_listings(
         conditions.append("listing.price_monthly <= :max_price")
         query_params["max_price"] = max_price
     if bedrooms is not None:
-        conditions.append("listing.bedroom = :bedrooms")
+        conditions.append("listing.bedroom >= :bedrooms")
         query_params["bedrooms"] = bedrooms
+    if bathrooms is not None:
+        conditions.append("listing.bathroom >= :bathrooms")
+        query_params["bathrooms"] = bathrooms
+    if min_sqft is not None:
+        conditions.append("listing.square_ft >= :min_sqft")
+        query_params["min_sqft"] = min_sqft
+    if max_sqft is not None:
+        conditions.append("listing.square_ft <= :max_sqft")
+        query_params["max_sqft"] = max_sqft
+    if property_type:
+        type_conditions = []
+        other_types = [t for t in property_type if t != "Studio"]
+        if other_types:
+            type_conditions.append(
+                "listing.posting_details->>'propertyType' = ANY(:property_types)"
+            )
+            query_params["property_types"] = other_types
+        if "Studio" in property_type:
+            type_conditions.append("listing.bedroom = 0")
+        conditions.append(f"({' OR '.join(type_conditions)})")
+    if amenities:
+        expanded_amenities = [
+            synonym
+            for value in amenities
+            for synonym in AMENITY_SYNONYMS.get(value, [value])
+        ]
+        conditions.append(
+            "EXISTS ("
+            "SELECT 1 FROM jsonb_array_elements_text(listing.amenities) amenity "
+            "WHERE amenity = ANY(:amenities)"
+            ")"
+        )
+        query_params["amenities"] = expanded_amenities
     if move_in is not None:
         conditions.append(
             "listing.available_from <= :move_in AND "
@@ -376,9 +404,6 @@ def search_listings(
             "(listing.city ILIKE :search OR listing.address ILIKE :search OR campus.campus ILIKE :search)"
         )
         query_params["search"] = f"{search.strip()}%"
-    # if type:
-    #     conditions.append("listing.type = :type")
-    #     query_params["type"] = type
 
     where_clause = f"WHERE {' AND '.join(conditions)}" if conditions else ""
 
