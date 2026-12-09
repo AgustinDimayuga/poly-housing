@@ -35,9 +35,8 @@ export default async function ListingPage({
 }) {
   const { listingId } = await searchParams;
   if (listingId === undefined) redirect("/listings");
-
   if (typeof listingId !== "string") notFound();
-  await requireUser();
+  const user = await requireUser();
   const listing = await getListing(listingId);
   if (!listing) notFound();
   const [response, savedListings, ownReview] =
@@ -265,14 +264,15 @@ export default async function ListingPage({
                 budget: review.budget,
                 advice: review.advice
               }))}
-              action={
-                <Link
+              action={user.role === "STUDENT" ?
+                 <Link
                   href={`/reviews?listingId=${listing.id}${ownReview ? "&mode=edit" : ""}`}
                   prefetch={false}
                   className="rounded-full bg-ink px-4 py-2 text-sm font-medium text-white hover:bg-ink-soft">
                   {ownReview ? "Edit review" : "Write a review"}
                 </Link>
-              }
+                : ""
+                }
             />
           </div>
           <aside className="order-first lg:sticky lg:top-24 lg:order-none">
