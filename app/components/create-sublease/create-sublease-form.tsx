@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   useEffect,
   useRef,
@@ -9,6 +10,7 @@ import {
   type ChangeEvent,
   type FormEvent
 } from "react";
+import ListingLoading from "../../listing/loading";
 import {
   formatDate,
   formatPrice,
@@ -71,6 +73,7 @@ export default function CreateSubleaseForm({
   const publishingRef = useRef(false);
   const publishKey = useRef<string | null>(null);
   const photoUrls = useRef(new Set<string>());
+  const router = useRouter();
 
   useEffect(() => {
     const urls = photoUrls.current;
@@ -90,6 +93,7 @@ export default function CreateSubleaseForm({
     publishingRef.current = true;
     setPublishing(true);
     setPublishError("");
+    let navigated = false;
     try {
       publishKey.current ??= crypto.randomUUID();
       const newPhotos = photos.filter(
@@ -114,8 +118,13 @@ export default function CreateSubleaseForm({
           )
         }
       );
-      if ("id" in result) setListingId(result.id);
-      else setPublishError(result.error);
+      if ("id" in result) {
+        if (edit) setListingId(result.id);
+        else {
+          navigated = true;
+          router.replace(listingHref(result.id));
+        }
+      } else setPublishError(result.error);
     } catch {
       setPublishError(
         edit
@@ -124,7 +133,7 @@ export default function CreateSubleaseForm({
       );
     } finally {
       publishingRef.current = false;
-      setPublishing(false);
+      if (!navigated) setPublishing(false);
     }
   }
 
@@ -384,6 +393,8 @@ export default function CreateSubleaseForm({
     );
   }
 
+  if (publishing && !edit) return <ListingLoading />;
+
   if (listingId !== null && edit) {
     return (
       <div className="shell pt-10 pb-24 md:pt-16">
@@ -397,29 +408,6 @@ export default function CreateSubleaseForm({
             href={listingHref(listingId)}
             className="inline-flex h-11 items-center rounded-full bg-ink px-5 text-sm font-medium text-white hover:bg-ink-soft">
             View sublease
-          </Link>
-        </section>
-      </div>
-    );
-  }
-
-  if (listingId !== null) {
-    return (
-      <div className="shell pt-10 pb-24 md:pt-16">
-        <section
-          className="surface max-w-lg space-y-4 p-6 sm:p-8"
-          role="status">
-          <h1 className="text-2xl font-medium tracking-tight">
-            Sublease posted
-          </h1>
-          <p className="text-muted">
-            Sublease #{listingId} is now visible to students on
-            PolyHousing.
-          </p>
-          <Link
-            href="/subleasings"
-            className="inline-flex h-11 items-center rounded-full bg-ink px-5 text-sm font-medium text-white hover:bg-ink-soft">
-            Browse subleases
           </Link>
         </section>
       </div>
