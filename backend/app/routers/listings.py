@@ -308,6 +308,11 @@ def get_listings():
         return [listing_from_row(listing) for listing in listings]
 
 
+class ListingsPage(BaseModel):
+    items: list[Listing]
+    total: int
+
+
 LISTING_SORTS = {
     "recent": "listing.posted_at DESC",
     "price_asc": "listing.price_monthly ASC",
@@ -317,7 +322,7 @@ LISTING_SORTS = {
 
 
 # neeed to discuss how months will be handled to fiz query1
-@router.get("/filter", response_model=list[Listing])
+@router.get("/filter", response_model=ListingsPage)
 def search_listings(
     min_price: int | None = None,
     max_price: int | None = None,
@@ -326,6 +331,8 @@ def search_listings(
     move_in: date | None = None,
     search: str | None = None,
     sort: Literal["recent", "price_asc", "price_desc", "move_in"] = "recent",
+    page: int = Query(1, ge=1),
+    page_size: int = Query(12, ge=1, le=100),
 ):
     conditions = []
     query_params = {}
@@ -357,20 +364,39 @@ def search_listings(
 
     where_clause = f"WHERE {' AND '.join(conditions)}" if conditions else ""
 
+    count_query = f"""
+        SELECT count(*)
+        FROM listing
+        JOIN campus ON campus.id = listing.campus
+        {where_clause}
+    """
+
     query = f"""
         SELECT listing.*, campus.campus
         FROM listing
         JOIN campus ON campus.id = listing.campus
         {where_clause}
         ORDER BY {LISTING_SORTS[sort]}
+        LIMIT :limit OFFSET :offset
     """
 
     with db.engine.begin() as connection:
+        total = connection.execute(
+            sqlalchemy.text(count_query), query_params
+        ).scalar_one()
         listings = (
-            connection.execute(sqlalchemy.text(query), query_params).mappings().all()
+            connection.execute(
+                sqlalchemy.text(query),
+                {**query_params, "limit": page_size, "offset": (page - 1) * page_size},
+            )
+            .mappings()
+            .all()
         )
 
-        return [listing_from_row(listing) for listing in listings]
+        return ListingsPage(
+            items=[listing_from_row(listing) for listing in listings],
+            total=total,
+        )
 
 
 def listing_from_row(listing: RowMapping) -> Listing:
