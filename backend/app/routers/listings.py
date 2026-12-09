@@ -415,7 +415,7 @@ def listing_from_row(listing: RowMapping) -> Listing:
         status=listing["status"],
         address=listing["address"],
         description=listing["description"],
-        amenities=listing["amenities"],
+        amenities=listing["amenities"] or [],
         photo_paths=(listing["posting_details"] or {}).get("photoPaths", []),
     )
 
@@ -736,7 +736,7 @@ def get_listing(listing_id: int):
             status=listing.status,
             address=listing.address,
             description=listing.description,
-            amenities=listing.amenities,
+            amenities=listing.amenities or [],
             photo_paths=(listing.posting_details or {}).get("photoPaths", []),
             details=public_posting_details(listing.posting_details),
         )
@@ -779,7 +779,7 @@ def delete_listing(listing_id: int):
             status=listing.status,
             address=listing.address,
             description=listing.description,
-            amenities=listing.amenities,
+            amenities=listing.amenities or [],
         )
 
 
