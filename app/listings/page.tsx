@@ -1,8 +1,7 @@
 
-import Link from "next/link";
 import Footer from "../components/browse-listings/footer";
-import Icon from "../components/browse-listings/icon-glyph";
 import ListingCard from "../components/browse-listings/listing-card";
+import PaginationNav from "../components/browse-listings/pagination-nav";
 import SearchBar from "../components/browse-listings/search-bar";
 import Preferences from "../components/browse-listings/preferences";
 import SortSelect from "../components/browse-listings/sort-select";
@@ -134,35 +133,19 @@ export default async function BrowseListingsPage({searchParams,} : { searchParam
               ))}
             </div>
             {totalPages > 1 && (
-            <nav
-              aria-label="Results pages"
-              className="mt-12 flex flex-wrap justify-center gap-2">
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                <Link
-                  key={page}
-                  href={pageHref(page)}
-                  aria-current={page === currentPage ? "page" : undefined}
-                  className={`grid size-11 place-items-center rounded-full text-sm font-medium transition-colors ${
-                    page === currentPage
-                      ? "bg-ink text-white"
-                      : "bg-white ring-1 ring-line ring-inset hover:bg-sand"
-                  }`}>
-                  {page}
-                </Link>
-              ))}
-              {currentPage < totalPages && (
-                <Link
-                  href={pageHref(currentPage + 1)}
-                  className="flex h-11 items-center gap-2 rounded-full bg-white px-5 text-sm font-medium ring-1 ring-line ring-inset hover:bg-sand">
-                  Next
-                  <Icon
-                    name="arrow"
-                    className="size-4"
-                  />
-                </Link>
-              )}
-            </nav>
-          )}
+              <PaginationNav
+                pages={Array.from({ length: totalPages }, (_, i) => ({
+                  page: i + 1,
+                  href: pageHref(i + 1)
+                }))}
+                currentPage={currentPage}
+                nextHref={
+                  currentPage < totalPages
+                    ? pageHref(currentPage + 1)
+                    : null
+                }
+              />
+            )}
           </section>
         </div>
       </main>
