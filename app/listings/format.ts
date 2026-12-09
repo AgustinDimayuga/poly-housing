@@ -18,3 +18,6 @@ export const formatDate = (dateString: string) =>
 
 export const listingHref = (listingId: string | number) =>
   `/listing?listingId=${encodeURIComponent(listingId)}`;
+
+export const listingEditHref = (listingId: number) =>
+  `/listing/${listingId}/edit`;

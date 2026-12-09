@@ -9,9 +9,15 @@ import {
   type ChangeEvent,
   type FormEvent
 } from "react";
-import { formatDate, formatPrice } from "../../listings/format";
-import { prepareListingPhotoUploads } from "../../posting/actions";
-import { amenities, rentInclusions } from "../../posting/fields";
+import {
+  formatDate,
+  formatPrice,
+  listingHref
+} from "../../listings/format";
+import {
+  amenities,
+  rentInclusions
+} from "../../posting/fields";
 import {
   MAX_PHOTO_BYTES,
   MAX_POSTING_PHOTOS,
@@ -19,6 +25,14 @@ import {
 } from "../../posting/photo-files";
 import { publishSublease } from "../../subleasings/actions";
 import { unitTypes } from "../../subleasings/fields";
+import {
+  listingStatuses,
+  type ListingEdit
+} from "../../posting/edit-fields";
+import {
+  uploadPostingPhotos,
+  type FormPhoto
+} from "../../posting/upload-photos";
 import Bubble from "../bubble";
 import Button from "../button";
 import Textarea from "../textarea";
@@ -32,18 +46,22 @@ import {
 
 const textareaClass = "min-h-28";
 
-type Photo = {
-  src: string;
-  name: string;
-  file: File;
-  key: string;
-};
-
-export default function CreateSubleaseForm() {
+export default function CreateSubleaseForm({
+  edit
+}: {
+  edit?: ListingEdit;
+}) {
   const [values, setValues] = useState<Record<string, string>>(
-    {}
+    edit?.values ?? {}
   );
-  const [photos, setPhotos] = useState<Photo[]>([]);
+  const [photos, setPhotos] = useState<FormPhoto[]>(
+    () =>
+      edit?.photos.map((path, index) => ({
+        path,
+        src: `/api/listing-photos/${edit.id}/${index}`,
+        name: `Photo ${index + 1}`
+      })) ?? []
+  );
   const [photoError, setPhotoError] = useState("");
   const [publishError, setPublishError] = useState("");
   const [listingId, setListingId] = useState<number | null>(
@@ -74,50 +92,35 @@ export default function CreateSubleaseForm() {
     setPublishError("");
     try {
       publishKey.current ??= crypto.randomUUID();
-      if (photos.length > 0) {
-        const prepared = await prepareListingPhotoUploads(
-          publishKey.current,
-          photos.map(({ key, file }) => ({
-            key,
-            type: file.type,
-            size: file.size
-          }))
-        );
-        if (!prepared.uploads) {
-          setPublishError(prepared.error);
-          return;
-        }
-        for (const [
-          index,
-          { url }
-        ] of prepared.uploads.entries()) {
-          if (url) {
-            const file = photos[index].file;
-            const response = await fetch(url, {
-              method: "PUT",
-              headers: { "Content-Type": file.type },
-              body: file,
-              signal: AbortSignal.timeout(120_000)
-            }).catch(() => null);
-            if (!response?.ok) {
-              setPublishError(
-                `Couldn't upload ${file.name}. Try posting again.`
-              );
-              return;
-            }
-          }
-        }
+      const newPhotos = photos.filter(
+        (photo) => "file" in photo
+      );
+      const uploadError = await uploadPostingPhotos(
+        publishKey.current,
+        newPhotos
+      );
+      if (uploadError) {
+        setPublishError(uploadError);
+        return;
       }
       const result = await publishSublease(
         formData,
         publishKey.current,
-        photos.map(({ key }) => key)
+        newPhotos.map((photo) => photo.key),
+        edit && {
+          id: edit.id,
+          photos: photos.map((photo) =>
+            "path" in photo ? photo.path : photo.key
+          )
+        }
       );
       if ("id" in result) setListingId(result.id);
       else setPublishError(result.error);
     } catch {
       setPublishError(
-        "The sublease couldn't be posted. Try again."
+        edit
+          ? "Couldn't save your changes. Try again."
+          : "The sublease couldn't be posted. Try again."
       );
     } finally {
       publishingRef.current = false;
@@ -197,8 +200,7 @@ export default function CreateSubleaseForm() {
 
   function removePhoto(src: string) {
     if (publishingRef.current) return;
-    URL.revokeObjectURL(src);
-    photoUrls.current.delete(src);
+    if (photoUrls.current.delete(src)) URL.revokeObjectURL(src);
     setPhotos((current) =>
       current.filter((photo) => photo.src !== src)
     );
@@ -382,6 +384,25 @@ export default function CreateSubleaseForm() {
     );
   }
 
+  if (listingId !== null && edit) {
+    return (
+      <div className="shell pt-10 pb-24 md:pt-16">
+        <section
+          className="surface max-w-lg space-y-4 p-6 sm:p-8"
+          role="status">
+          <h1 className="text-2xl font-medium tracking-tight">
+            Changes saved
+          </h1>
+          <Link
+            href={listingHref(listingId)}
+            className="inline-flex h-11 items-center rounded-full bg-ink px-5 text-sm font-medium text-white hover:bg-ink-soft">
+            View sublease
+          </Link>
+        </section>
+      </div>
+    );
+  }
+
   if (listingId !== null) {
     return (
       <div className="shell pt-10 pb-24 md:pt-16">
@@ -407,46 +428,74 @@ export default function CreateSubleaseForm() {
 
   return (
     <div className="shell pt-10 pb-24 md:pt-16">
-      <div className="flex flex-wrap items-end justify-between gap-6">
-        <div>
-          <p className="eyebrow mb-4 text-brand">
-            Student to student
-          </p>
-          <h1 className="text-[clamp(2.5rem,5.5vw,4.5rem)] leading-[1] font-medium tracking-[-0.035em]">
-            Hand off your{" "}
-            <span className="font-serif font-normal italic">
-              lease.
-            </span>
+      {edit ? (
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+          <h1 className="text-4xl font-medium tracking-tight">
+            Edit sublease
           </h1>
-          <p className="mt-4 max-w-xl text-lg leading-relaxed text-muted">
-            Share your room or unit with clear dates, cost and
-            roommate details for the student taking it over.
-          </p>
+          <Link
+            href={listingHref(edit.id)}
+            className="text-sm font-medium underline">
+            Back to sublease
+          </Link>
         </div>
-      </div>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-end justify-between gap-6">
+            <div>
+              <p className="eyebrow mb-4 text-brand">
+                Student to student
+              </p>
+              <h1 className="text-[clamp(2.5rem,5.5vw,4.5rem)] leading-[1] font-medium tracking-[-0.035em]">
+                Hand off your{" "}
+                <span className="font-serif font-normal italic">
+                  lease.
+                </span>
+              </h1>
+              <p className="mt-4 max-w-xl text-lg leading-relaxed text-muted">
+                Share your room or unit with clear dates, cost
+                and roommate details for the student taking it
+                over.
+              </p>
+            </div>
+          </div>
 
-      <div className="my-8 flex flex-wrap items-center justify-between gap-3 rounded-full bg-white px-3 py-2.5 pr-6 text-sm ring-1 ring-line ring-inset">
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="rounded-full bg-accent/15 px-3 py-1 text-xs font-medium text-[#8a6210]">
-            Draft
-          </span>
-          <span>
-            {title} · Your sublease is not posted yet.
-          </span>
-        </div>
-      </div>
+          <div className="my-8 flex flex-wrap items-center justify-between gap-3 rounded-full bg-white px-3 py-2.5 pr-6 text-sm ring-1 ring-line ring-inset">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="rounded-full bg-accent/15 px-3 py-1 text-xs font-medium text-[#8a6210]">
+                Draft
+              </span>
+              <span>
+                {title} · Your sublease is not posted yet.
+              </span>
+            </div>
+          </div>
+        </>
+      )}
 
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
         <form
           className="min-w-0 space-y-6"
           onSubmit={handlePublish}>
           <Section title="Property details">
+            {edit && (
+              <SelectField
+                label="Listing status *"
+                {...field("status")}
+                required>
+                {listingStatuses.map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </SelectField>
+            )}
             <div className="grid gap-5 sm:grid-cols-2">
               <Field
                 label="Listing title *"
                 placeholder="2-3 Word Description ( Ex: Sunny room on Foothill)"
                 {...field("title")}
-                required
+                required={!edit || Boolean(edit.values.title)}
               />
               <SelectField
                 label="Unit type *"
@@ -479,7 +528,7 @@ export default function CreateSubleaseForm() {
                 {...field("state")}
                 placeholder="State"
                 autoComplete="address-level1"
-                required
+                required={!edit || Boolean(edit.values.state)}
               />
               <Field
                 label="ZIP code *"
@@ -487,7 +536,7 @@ export default function CreateSubleaseForm() {
                 placeholder="Zip"
                 autoComplete="postal-code"
                 pattern="[0-9]{5}(-[0-9]{4})?"
-                required
+                required={!edit || Boolean(edit.values.zip)}
               />
               <Field
                 label="Bedrooms *"
@@ -518,7 +567,9 @@ export default function CreateSubleaseForm() {
             <Textarea
               {...field("description")}
               placeholder="Any other important information you would like to add."
-              required
+              required={
+                !edit || Boolean(edit.values.description)
+              }
               className={textareaClass}>
               Describe the room or unit *
             </Textarea>
@@ -528,13 +579,21 @@ export default function CreateSubleaseForm() {
                   {label}
                 </Checkbox>
               ))}
+              {edit?.extraAmenities.map((label) => (
+                <Checkbox
+                  key={label}
+                  {...checkbox("amenity:" + label)}>
+                  {label}
+                </Checkbox>
+              ))}
             </div>
           </Section>
 
           <Section title="Photos">
             <p className="text-sm leading-relaxed text-muted">
-              Photos upload when you post. The first photo
-              becomes your listing cover.
+              {edit
+                ? "New photos upload when you save. The first photo is your listing cover."
+                : "Photos upload when you post. The first photo becomes your listing cover."}
             </p>
             {photos.length > 0 && (
               <div className="grid grid-cols-3 gap-3">
@@ -554,6 +613,23 @@ export default function CreateSubleaseForm() {
                       <span className="glass absolute bottom-2 left-2 rounded-full px-2.5 py-0.5 text-[11px] font-medium">
                         Cover
                       </span>
+                    )}
+                    {edit && index > 0 && (
+                      <button
+                        type="button"
+                        disabled={publishing}
+                        aria-label={`Make ${photo.name} the cover photo`}
+                        className="glass absolute bottom-2 left-2 rounded-full px-2.5 py-0.5 text-[11px] font-medium"
+                        onClick={() =>
+                          setPhotos((current) => [
+                            photo,
+                            ...current.filter(
+                              ({ src }) => src !== photo.src
+                            )
+                          ])
+                        }>
+                        Set as cover
+                      </button>
                     )}
                     <button
                       type="button"
@@ -616,7 +692,11 @@ export default function CreateSubleaseForm() {
 
           <Section title="Sublease details">
             <div className="rounded-[1.25rem] bg-paper p-5">
-              <Checkbox {...checkbox("students")} required>
+              <Checkbox
+                {...checkbox("students")}
+                required={
+                  !edit || Boolean(edit.values.students)
+                }>
                 This sublease is open to other Cal Poly
                 students. *
               </Checkbox>
@@ -637,7 +717,9 @@ export default function CreateSubleaseForm() {
                 {...field("leaseEnd")}
                 type="date"
                 min={values.available}
-                required
+                required={
+                  !edit || Boolean(edit.values.leaseEnd)
+                }
               />
               <Field
                 label="Roommates remaining *"
@@ -675,6 +757,7 @@ export default function CreateSubleaseForm() {
                 {...field("rent")}
                 type="number"
                 min="0"
+                step="0.01"
                 required
               />
               <Field
@@ -683,6 +766,7 @@ export default function CreateSubleaseForm() {
                 {...field("deposit")}
                 type="number"
                 min="0"
+                step="0.01"
               />
             </div>
             <div className="space-y-4 border-t border-line pt-6">
@@ -696,6 +780,13 @@ export default function CreateSubleaseForm() {
               <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
                 {rentInclusions.map(([key, label]) => (
                   <Checkbox key={key} {...checkbox(key)}>
+                    {label}
+                  </Checkbox>
+                ))}
+                {edit?.extraRentInclusions.map((label) => (
+                  <Checkbox
+                    key={label}
+                    {...checkbox("inclusion:" + label)}>
                     {label}
                   </Checkbox>
                 ))}
@@ -732,14 +823,16 @@ export default function CreateSubleaseForm() {
                 label="Contact name *"
                 {...field("contactName")}
                 autoComplete="name"
-                required
+                required={
+                  !edit || Boolean(edit.values.contactName)
+                }
               />
               <Field
                 label="Phone number *"
                 {...field("phone")}
                 type="tel"
                 autoComplete="tel"
-                required
+                required={!edit || Boolean(edit.values.phone)}
               />
             </div>
             <Field
@@ -747,7 +840,7 @@ export default function CreateSubleaseForm() {
               {...field("email")}
               type="email"
               autoComplete="email"
-              required
+              required={!edit || Boolean(edit.values.email)}
             />
             <SelectField
               label="Preferred contact method"
@@ -773,11 +866,19 @@ export default function CreateSubleaseForm() {
           <section
             className="surface space-y-4 p-6 sm:p-8"
             aria-label="Review and post">
-            <Checkbox {...checkbox("authorized")} required>
+            <Checkbox
+              {...checkbox("authorized")}
+              required={
+                !edit || Boolean(edit.values.authorized)
+              }>
               I’m authorized to sublet this space and the
               information above is accurate. *
             </Checkbox>
-            <Checkbox {...checkbox("guidelines")} required>
+            <Checkbox
+              {...checkbox("guidelines")}
+              required={
+                !edit || Boolean(edit.values.guidelines)
+              }>
               I agree to the sublease guidelines and will
               coordinate the handoff responsibly. *
             </Checkbox>
@@ -799,8 +900,12 @@ export default function CreateSubleaseForm() {
                 <Button type="submit" loading={publishing}>
                   {!publishing && <Icon name="arrow" />}{" "}
                   {publishing
-                    ? "Posting…"
-                    : "Post sublease"}
+                    ? edit
+                      ? "Saving…"
+                      : "Posting…"
+                    : edit
+                      ? "Save changes"
+                      : "Post sublease"}
                 </Button>
               </div>
             </div>

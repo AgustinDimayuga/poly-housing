@@ -14,11 +14,12 @@
 
 // const API_URL = "http://localhost:8000";
 
-const API_URL = "http://127.0.0.1:8000";
+const API_URL =
+  process.env.TEST_LISTINGS_API_URL ?? "http://127.0.0.1:8000";
 
 const listingData = {
   posterId: 1,
-  campus: "calpoly",
+  campus: "Cal Poly SLO",
   city: "San Luis Obispo",
   type: "RENT",
   bedroom: 2,
@@ -118,60 +119,194 @@ describe("Housing Listings System Tests", () => {
 });
 
 describe("Update Listings", () => {
-  test("Update a listing and verify the changes", async () => {
-    // Create a listing first
-    const createResponse = await fetch(`${API_URL}/listings/`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(listingData)
-    });
+  let realtor: string;
+  let student: string;
 
-    //should be 201
-    expect(createResponse.status).toBe(200);
-
-    const createdListing = await createResponse.json();
-    const listingId = createdListing.id;
-
-    const update_listing = {
-      id: listingId,
-      type: "RENT",
-      monthly_price: 2600,
-      available_from: "2026-12-01",
-      available_to: "2027-11-01",
-      status: "SHOWING",
-      description: "Updated apartment description",
-      amenities: ["Laundry", "Parking"]
-    };
-
-    // Update the listing
-    const updateResponse = await fetch(
-      `${API_URL}/listings/${listingId}`,
-      {
-        method: "PUT",
+  beforeAll(async () => {
+    async function signUp(profile: object) {
+      const response = await fetch(`${API_URL}/auth/users`, {
+        method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(update_listing)
-      }
-    );
-    //console.log("Status:", updateResponse.status);
-    console.log(
-      "Response:",
-      await updateResponse.clone().json()
-    );
-    expect(updateResponse.status).toBe(200);
+        body: JSON.stringify({
+          name: "Listing editor test",
+          email: `${crypto.randomUUID()}@example.test`,
+          password: crypto.randomUUID(),
+          ...profile
+        })
+      });
+      expect(response.status).toBe(201);
+      const { access_token } = await response.json();
+      return access_token as string;
+    }
 
-    // Retrieve all listings
-    const getResponse = await fetch(`${API_URL}/listings/all`);
-    expect(getResponse.status).toBe(200);
-
-    const listings = await getResponse.json();
-
-    const updatedListing = listings.find(
-      (listing: { id: number }) => listing.id === listingId
-    );
-
-    expect(updatedListing.monthly_price).toBe(2600);
-    expect(updatedListing.description).toBe(
-      "Updated apartment description"
-    );
+    realtor = await signUp({
+      role: "REALTOR",
+      license_num: crypto.randomUUID(),
+      license_state: "CA"
+    });
+    student = await signUp({
+      role: "STUDENT",
+      grad_year: 2028,
+      campus_id: 1
+    });
   });
+
+  test.each(["RENT", "SUBLEASE"])(
+    "Only the owner can edit a %s post",
+    async (type) => {
+      const [owner, otherUser] =
+        type === "RENT"
+          ? [realtor, student]
+          : [student, realtor];
+      const ownerHeaders = {
+        Authorization: `Bearer ${owner}`,
+        "Content-Type": "application/json"
+      };
+      const otherHeaders = {
+        Authorization: `Bearer ${otherUser}`,
+        "Content-Type": "application/json"
+      };
+      const sublease =
+        type === "SUBLEASE"
+          ? {
+              unit_type: "PRIVATE_ROOM",
+              roommates_remaining: 1,
+              furnished: false,
+              security_deposit: 300
+            }
+          : null;
+      const postingDetails = {
+        title: "Original title",
+        phone: "805-555-0100",
+        showContact: false,
+        students: true,
+        authorized: true,
+        guidelines: true
+      };
+      const oldPhoto = `${crypto.randomUUID()}.jpg`;
+      const created = await fetch(
+        `${API_URL}/listings/publish`,
+        {
+          method: "POST",
+          headers: ownerHeaders,
+          body: JSON.stringify({
+            ...listingData,
+            ...sublease,
+            type,
+            publish_key: crypto.randomUUID(),
+            photo_keys: [oldPhoto],
+            posting_details: postingDetails
+          })
+        }
+      );
+      expect(created.status).toBe(200);
+      const { id } = await created.json();
+      const url = `${API_URL}/listings/${id}`;
+
+      try {
+        const privateResponse = await fetch(`${url}/edit`, {
+          headers: ownerHeaders
+        });
+        expect(privateResponse.status).toBe(200);
+        const editable = await privateResponse.json();
+        expect(editable.details.phone).toBe(
+          postingDetails.phone
+        );
+        expect(editable.photo_paths[0]).toContain(oldPhoto);
+
+        const newPhoto = `${crypto.randomUUID()}.png`;
+        const payload = {
+          ...listingData,
+          type,
+          status: "APPLICATION",
+          monthly_price: 2600.5,
+          address: "231 Updated Street",
+          description: "Updated apartment description",
+          amenities: ["Parking"],
+          posting_details: {
+            ...postingDetails,
+            title: "Updated title"
+          },
+          upload_key: crypto.randomUUID(),
+          photos: [newPhoto, editable.photo_paths[0]],
+          sublease: sublease && {
+            ...sublease,
+            furnished: true,
+            roommates_remaining: 2
+          }
+        };
+        const body = JSON.stringify(payload);
+
+        expect(
+          (
+            await fetch(`${url}/edit`, {
+              headers: otherHeaders
+            })
+          ).status
+        ).toBe(404);
+        expect(
+          (
+            await fetch(url, {
+              method: "PUT",
+              headers: otherHeaders,
+              body
+            })
+          ).status
+        ).toBe(404);
+        expect(
+          (
+            await fetch(url, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body
+            })
+          ).status
+        ).toBe(401);
+
+        const update = await fetch(url, {
+          method: "PUT",
+          headers: ownerHeaders,
+          body
+        });
+        expect(update.status).toBe(200);
+        expect(await update.json()).toEqual({ id });
+
+        const updated = await (await fetch(url)).json();
+        expect(updated).toMatchObject({
+          address: payload.address,
+          description: payload.description,
+          status: payload.status,
+          monthly_price: payload.monthly_price,
+          amenities: payload.amenities,
+          details: { title: payload.posting_details.title }
+        });
+        expect(updated.details).not.toHaveProperty("phone");
+        expect(updated.photo_paths[0]).toContain(newPhoto);
+        expect(updated.photo_paths[1]).toBe(
+          editable.photo_paths[0]
+        );
+        const updatedEditable = await (
+          await fetch(`${url}/edit`, { headers: ownerHeaders })
+        ).json();
+        expect(updatedEditable.sublease).toEqual(
+          payload.sublease
+            ? { ...payload.sublease, sublet_reason: null }
+            : null
+        );
+
+        const mine = await (
+          await fetch(`${API_URL}/listings/mine`, {
+            headers: ownerHeaders
+          })
+        ).json();
+        expect(mine.listings).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({ id })
+          ])
+        );
+      } finally {
+        await fetch(url, { method: "DELETE" });
+      }
+    }
+  );
 });

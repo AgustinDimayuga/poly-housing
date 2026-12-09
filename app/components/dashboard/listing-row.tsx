@@ -1,7 +1,12 @@
 import Link from "next/link";
 import Bubble from "../bubble";
 import Icon from "../browse-listings/icon-glyph";
-import { formatDate, formatPrice, listingHref } from "../../listings/format";
+import {
+  formatDate,
+  formatPrice,
+  listingEditHref,
+  listingHref
+} from "../../listings/format";
 import type { MyListing } from "../../dashboard/listings";
 import ImageWithSkeleton from "../image-with-skeleton";
 
@@ -73,7 +78,7 @@ export default function DashboardListingRow({
         </p>
       </div>
 
-      <div className="relative z-10 flex shrink-0 flex-row items-center gap-5 border-t border-line pt-4 sm:flex-col sm:items-end sm:gap-2 sm:border-t-0 sm:pt-0">
+      <div className="relative z-10 flex shrink-0 flex-row flex-wrap items-center gap-5 border-t border-line pt-4 sm:flex-col sm:items-end sm:gap-2 sm:border-t-0 sm:pt-0">
         <p className="text-xl font-medium tracking-tight">
           {formatPrice(listing.monthly_price)}
           <span className="text-xs font-normal text-muted"> /mo</span>
@@ -94,6 +99,13 @@ export default function DashboardListingRow({
             <span>No reviews yet</span>
           )}
         </div>
+        <Link
+          href={listingEditHref(listing.id)}
+          className="relative rounded-full bg-white px-4 py-2 text-sm font-medium ring-1 ring-line ring-inset hover:bg-sand">
+          {listing.type === "SUBLEASE"
+            ? "Edit sublease"
+            : "Edit listing"}
+        </Link>
       </div>
     </li>
   );

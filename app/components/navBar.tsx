@@ -13,9 +13,10 @@ export async function NavBar() {
         isRealtor
           ? { label: "List a home", href: "/posting" }
           : { label: "Saved", href: "/saved" },
-        ...(isRealtor
-          ? [{ label: "Dashboard", href: "/dashboard" }]
-          : [])
+        {
+          label: isRealtor ? "Dashboard" : "My posts",
+          href: "/dashboard"
+        }
       ]
     : [];
 
