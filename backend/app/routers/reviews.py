@@ -61,9 +61,7 @@ def review_values(review: ReviewInput, user_id: int) -> dict:
         "stars": review.overallRating,
         "title": review.title,
         "review": review.review,
-        "display_name": "Anonymous"
-        if review.anonymous
-        else (review.displayName or "Resident"),
+        "display_name": "Anonymous" if review.anonymous else (review.displayName or "Resident"),
         "move_in": review.moveIn,
         "move_out": review.moveOut,
         "details": review.model_dump(
@@ -83,9 +81,7 @@ def review_values(review: ReviewInput, user_id: int) -> dict:
 
 
 @router.post("/", status_code=status.HTTP_201_CREATED)
-def create_review(
-    review: ReviewInput, token: Annotated[TokenData, Depends(get_token_data)]
-) -> dict[str, int]:
+def create_review(review: ReviewInput, token: Annotated[TokenData, Depends(get_token_data)]) -> dict[str, int]:
     values = review_values(review, token.sub)
 
     with db.engine.begin() as connection:
@@ -99,6 +95,11 @@ def create_review(
             {"id": token.sub},
         ).scalar_one_or_none():
             raise HTTPException(401, "Sign in to submit a review.")
+
+        user_role = connection.execute(sa.text("SELECT role FROM users WHERE id = :id"), {"id": token.sub}).scalar_one()
+
+        if user_role != "STUDENT":
+            raise HTTPException(401, "You must be a student to write a review.")
 
         review_id = connection.execute(
             sa.text("""
