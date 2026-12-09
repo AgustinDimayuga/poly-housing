@@ -1,14 +1,14 @@
 
+import { Suspense } from "react";
 import Footer from "../components/browse-listings/footer";
-import ListingCard from "../components/browse-listings/listing-card";
-import PaginationNav from "../components/browse-listings/pagination-nav";
+import ListingsResults from "../components/browse-listings/listings-results";
+import ListingsResultsSkeleton from "../components/browse-listings/listings-results-skeleton";
 import SearchBar from "../components/browse-listings/search-bar";
 import Preferences from "../components/browse-listings/preferences";
-import SortSelect from "../components/browse-listings/sort-select";
 import { getSavedListings } from "../saved/listings";
 import { requireUser } from "../shared/auth";
 
-import { filterListingsfilters, type ListingSort } from "./navbar";
+import { type ListingSort } from "./navbar";
 // import { SearchParams } from "next/dist/server/request/search-params";
 
 type SearchParams = Promise<{ // NEXT.js automatically reads and parses into the page and we define it here (search it up or Ask Miguel )
@@ -22,9 +22,6 @@ type SearchParams = Promise<{ // NEXT.js automatically reads and parses into the
 
 const SORTS: ListingSort[] = ["recent", "price_asc", "price_desc", "move_in"];
 
-const PAGE_SIZE = 12;
-
-
 export default async function BrowseListingsPage({searchParams,} : { searchParams : SearchParams}) {
   await requireUser(); // logged-out users get sent to /login
    const sp = await searchParams;
@@ -32,49 +29,13 @@ export default async function BrowseListingsPage({searchParams,} : { searchParam
      ? (sp.sort as ListingSort)
      : "recent";
 
-  const baseFilters = {
-    maxPrice: sp.max_price ? Number(sp.max_price) : undefined,
-    bedrooms: sp.bedrooms ? Number(sp.bedrooms) : undefined,
-    moveIn: sp.move_in || undefined,
-    search: sp.search || undefined,
-    sort,
-  };
-
-  // clamp so ?page=999 or ?page=abc doesn't break anything
-  const requestedPage = Number(sp.page);
-  const initialPage = Number.isInteger(requestedPage) && requestedPage >= 1 ? requestedPage : 1;
-
-  const [{ items, total }, savedListings] = await Promise.all([
-    filterListingsfilters({ ...baseFilters, page: initialPage, pageSize: PAGE_SIZE }),
-    getSavedListings(),
-  ]);
+  const savedListings = await getSavedListings();
   const savedIds = new Set(savedListings.map((listing) => listing.id));
 
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const currentPage = Math.min(initialPage, totalPages);
-
-  // requested page was out of range (e.g. filters changed since the link was made) - refetch the clamped page
-  const visible = currentPage === initialPage
-    ? items
-    : (await filterListingsfilters({ ...baseFilters, page: currentPage, pageSize: PAGE_SIZE })).items;
-
-  const start = (currentPage - 1) * PAGE_SIZE;
-  // keeps the active filters when changing pages
-  const pageHref = (page: number) => {
-  const params = new URLSearchParams();
-  if (sp.search) params.set("search", sp.search);
-  if (sp.max_price) params.set("max_price", sp.max_price);
-  if (sp.bedrooms) params.set("bedrooms", sp.bedrooms);
-  if (sp.move_in) params.set("move_in", sp.move_in);
-  if (sort !== "recent") params.set("sort", sort);
-  if (page > 1) params.set("page", String(page));
-  const qs = params.toString();
-  return qs ? `?${qs}` : "?";
-  };
-
-
-  // const total = listings.length; // get the total number of listings
-  // const visible = listings.slice(0,6); // get the first 6 listings to display
+  // changing this key forces the results Suspense boundary to remount
+  // (instead of silently keeping the previous page's cards on screen)
+  // so the skeleton shows immediately on sort/filter/page changes
+  const resultsKey = `${sp.search ?? ""}|${sp.max_price ?? ""}|${sp.bedrooms ?? ""}|${sp.move_in ?? ""}|${sort}|${sp.page ?? ""}`;
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -116,36 +77,9 @@ export default async function BrowseListingsPage({searchParams,} : { searchParam
           <section
             className="min-w-0"
             aria-label="Housing results">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h2 className="text-xl font-medium tracking-tight">
-                  {total} homes for Fall 2027
-                </h2>
-                <p className="mt-1 text-sm text-muted">
-                  {total === 0 ? "No homes found" : `showing ${start + 1}-${start + visible.length} of ${total} in San Luis Obispo`} </p>
-              </div>
-              <SortSelect current={sort} />
-            </div>
-
-            <div className="mt-6 grid grid-cols-1 gap-5 min-[540px]:grid-cols-2 xl:grid-cols-3">
-              {visible.map((listing) => (
-                <ListingCard key={listing.id} listing={listing} saved={savedIds.has(listing.id)} />
-              ))}
-            </div>
-            {totalPages > 1 && (
-              <PaginationNav
-                pages={Array.from({ length: totalPages }, (_, i) => ({
-                  page: i + 1,
-                  href: pageHref(i + 1)
-                }))}
-                currentPage={currentPage}
-                nextHref={
-                  currentPage < totalPages
-                    ? pageHref(currentPage + 1)
-                    : null
-                }
-              />
-            )}
+            <Suspense key={resultsKey} fallback={<ListingsResultsSkeleton />}>
+              <ListingsResults sp={sp} sort={sort} savedIds={savedIds} />
+            </Suspense>
           </section>
         </div>
       </main>
