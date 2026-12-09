@@ -36,9 +36,10 @@ const SORTS: ListingSort[] = ["recent", "price_asc", "price_desc", "move_in"];
 export default async function BrowseListingsPage({searchParams,} : { searchParams : SearchParams}) {
   await requireUser(); // logged-out users get sent to /login
    const sp = await searchParams;
+   const defaultSort: ListingSort = sp.move_in ? "move_in" : "recent";
    const sort = SORTS.includes(sp.sort as ListingSort)
      ? (sp.sort as ListingSort)
-     : "recent";
+     : defaultSort;
 
   const savedListings = await getSavedListings();
   const savedIds = new Set(savedListings.map((listing) => listing.id));
@@ -95,7 +96,7 @@ export default async function BrowseListingsPage({searchParams,} : { searchParam
             className="min-w-0"
             aria-label="Housing results">
             <Suspense key={resultsKey} fallback={<ListingsResultsSkeleton />}>
-              <ListingsResults sp={sp} sort={sort} savedIds={savedIds} />
+              <ListingsResults sp={sp} sort={sort} defaultSort={defaultSort} savedIds={savedIds} />
             </Suspense>
           </section>
         </div>

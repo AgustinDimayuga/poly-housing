@@ -27,10 +27,12 @@ function toArray(value: string | string[] | undefined): string[] {
 export default async function ListingsResults({
   sp,
   sort,
+  defaultSort = "recent",
   savedIds
 }: {
   sp: Params;
   sort: ListingSort;
+  defaultSort?: ListingSort;
   savedIds: Set<number>;
 }) {
   const baseFilters = {
@@ -89,7 +91,7 @@ export default async function ListingsResults({
     for (const type of toArray(sp.type)) params.append("type", type);
     for (const amenity of toArray(sp.amenities)) params.append("amenities", amenity);
     if (sp.move_in) params.set("move_in", sp.move_in);
-    if (sort !== "recent") params.set("sort", sort);
+    if (sort !== defaultSort) params.set("sort", sort);
     if (page > 1) params.set("page", String(page));
     const qs = params.toString();
     return qs ? `?${qs}` : "?";
@@ -108,7 +110,7 @@ export default async function ListingsResults({
               : `showing ${start + 1}-${start + visible.length} of ${total} in San Luis Obispo`}
           </p>
         </div>
-        <SortSelect current={sort} />
+        <SortSelect current={sort} defaultValue={defaultSort} />
       </div>
 
       <div className="mt-6 grid grid-cols-1 gap-5 min-[540px]:grid-cols-2 xl:grid-cols-3">

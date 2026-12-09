@@ -419,14 +419,12 @@ def list_listings(
         {where_clause}
     """
 
-    order_by = "listing.available_from ASC" if move_in is not None else LISTING_SORTS[sort]
-
     query = f"""
         SELECT listing.*, campus.campus
         FROM listing
         JOIN campus ON campus.id = listing.campus
         {where_clause}
-        ORDER BY {order_by}
+        ORDER BY {LISTING_SORTS[sort]}
         LIMIT :limit OFFSET :offset
     """
 
