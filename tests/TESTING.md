@@ -8,6 +8,9 @@ rule, or bug fix developed using TDD. Any external services,
 environment variables, seed data, or test databases required.
 Known testing limitations or future tests your team would add.
 
+## Disclaimer 
+A local version of the front end and backend would have to be active to test locally
+
 ## Testing tools used
 
 - Playwright
