@@ -16,6 +16,9 @@ place to post and manage their listings.
 - **Database:** PostgreSQL 17
 - **Testing:** Jest (unit + system tests against the API), Playwright (UI)
 
+See [docs/architecture.md](docs/architecture.md) for how the system is
+put together and how the repo's directories map to it.
+
 ## Prerequisites
 
 - [Node.js](https://nodejs.org/) 22+ and [pnpm](https://pnpm.io/)
