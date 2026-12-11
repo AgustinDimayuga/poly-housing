@@ -6,7 +6,7 @@ from sqlalchemy.engine import create
 from sqlalchemy.exc import IntegrityError
 
 from app import db
-from app.model import LoginCreds, NewUser, Token
+from app.model import NewUser, Token
 from app.user_helper import *
 
 router = APIRouter(prefix="/auth", tags=["auth"])

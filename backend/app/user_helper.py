@@ -41,7 +41,6 @@ def get_password_hash(password):
 
 
 def get_user_creds(connection: sqlalchemy.Connection, username: str) -> UserCredInDB:
-    ## Implement getting user
     user = (
         connection.execute(
             sqlalchemy.text("""

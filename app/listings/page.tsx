@@ -9,9 +9,9 @@ import { getSavedListings } from "../saved/listings";
 import { requireUser } from "../shared/auth";
 
 import { type ListingSort } from "./navbar";
-// import { SearchParams } from "next/dist/server/request/search-params";
 
-type SearchParams = Promise<{ // NEXT.js automatically reads and parses into the page and we define it here (search it up or Ask Miguel )
+
+type SearchParams = Promise<{ // NEXT.js automatically reads and parses into the page and we define it here
   min_price?: string;
   max_price?: string;
   bedrooms?: string;

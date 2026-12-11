@@ -13,7 +13,6 @@ from app import db
 from app.model import Role, TokenData
 from app.user_helper import get_token_data
 
-# from datetime import date (Talk to team about this)
 router = APIRouter(prefix="/listings", tags=["listings"])
 
 

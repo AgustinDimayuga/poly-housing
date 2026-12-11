@@ -38,10 +38,6 @@ class Token(BaseModel):
     token_type: str
 
 
-# add support for roles
-# from typing import Annotated, Literal, Union
-
-
 class BaseSignup(BaseModel):
     name: str
     email: str

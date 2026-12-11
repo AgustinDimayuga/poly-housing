@@ -1,8 +1,5 @@
 "use server";
 
-// app/login/actions.ts
-"use server";
-
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
@@ -44,7 +41,7 @@ export async function login(
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
-    maxAge: 60 * 60 * 24 * 30 // ✅ 30 days
+    maxAge: 60 * 60 * 24 * 30 // 30 days
   });
 
   redirect("/listings"); // must be outside any try/catch
