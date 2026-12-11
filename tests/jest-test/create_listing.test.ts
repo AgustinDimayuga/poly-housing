@@ -63,11 +63,11 @@ describe("Housing Listings System Tests", () => {
     listingId = createdListing.id;
 
     // // Step 3: Retrieve listings
-    const getResponse = await fetch(`${API_URL}/listings/all`);
+    const getResponse = await fetch(`${API_URL}/listings/`);
 
     expect(getResponse.status).toBe(200);
 
-    const listings = await getResponse.json();
+    const { items: listings } = await getResponse.json();
 
     // Step 4: Verify the listing exists in the database
     const retrievedListing = listings.find(

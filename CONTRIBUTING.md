@@ -19,7 +19,10 @@ pnpm install
 pnpm dev
 ```
 
-Then open [http://localhost:3000](http://localhost:3000).
+Then open [http://localhost:3000](http://localhost:3000). This runs
+the frontend only; most pages need the FastAPI backend and a local
+database too — see the root [README](README.md) for the full
+environment setup (env vars, local Postgres, running the backend).
 
 ## Project structure
 

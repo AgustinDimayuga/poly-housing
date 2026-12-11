@@ -92,7 +92,7 @@ export default async function SubleasingsPage({
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const currentPage = Math.min(initialPage, totalPages);
 
-  // requested page was out of range (e.g. filters changed since the link was made) - refetch the clamped page
+  // page was out of range; refetch the clamped page
   const subleases =
     currentPage === initialPage
       ? items

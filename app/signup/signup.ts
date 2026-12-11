@@ -2,6 +2,7 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { SESSION_COOKIE_MAX_AGE_SECONDS } from "../shared/constants";
 
 export async function signup(payload: Record<string, unknown>) {
   let res: Response;
@@ -32,7 +33,7 @@ export async function signup(payload: Record<string, unknown>) {
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: 60 * 60 * 24 * 30 // 30 days
+    maxAge: SESSION_COOKIE_MAX_AGE_SECONDS
   });
 
   redirect("/listings");

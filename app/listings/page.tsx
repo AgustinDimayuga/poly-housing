@@ -10,8 +10,7 @@ import { requireUser } from "../shared/auth";
 
 import { type ListingSort } from "./navbar";
 
-
-type SearchParams = Promise<{ // NEXT.js automatically reads and parses into the page and we define it here
+type SearchParams = Promise<{
   min_price?: string;
   max_price?: string;
   bedrooms?: string;
@@ -35,30 +34,28 @@ const SORTS: ListingSort[] = ["recent", "price_asc", "price_desc", "move_in"];
 
 export default async function BrowseListingsPage({searchParams,} : { searchParams : SearchParams}) {
   await requireUser(); // logged-out users get sent to /login
-   const sp = await searchParams;
-   const defaultSort: ListingSort = sp.move_in ? "move_in" : "recent";
-   const sort = SORTS.includes(sp.sort as ListingSort)
-     ? (sp.sort as ListingSort)
-     : defaultSort;
+  const sp = await searchParams;
+  const defaultSort: ListingSort = sp.move_in ? "move_in" : "recent";
+  const sort = SORTS.includes(sp.sort as ListingSort)
+    ? (sp.sort as ListingSort)
+    : defaultSort;
 
   const savedListings = await getSavedListings();
   const savedIds = new Set(savedListings.map((listing) => listing.id));
 
-  // changing this key forces the results Suspense boundary to remount
-  // (instead of silently keeping the previous page's cards on screen)
-  // so the skeleton shows immediately on sort/filter/page changes
+  // forces the results Suspense boundary to remount so the skeleton
+  // shows immediately on sort/filter/page changes
   const resultsKey = `${sp.search ?? ""}|${sp.min_price ?? ""}|${sp.max_price ?? ""}|${sp.bedrooms ?? ""}|${sp.bathrooms ?? ""}|${sp.min_sqft ?? ""}|${sp.max_sqft ?? ""}|${toArray(sp.type).join(",")}|${toArray(sp.amenities).join(",")}|${sp.move_in ?? ""}|${sort}|${sp.page ?? ""}`;
 
   return (
     <div className="flex min-h-screen flex-col">
       <main className="shell max-w-[1520px] pt-10 pb-24 md:pt-16">
 
-        {/* title part of the page (with search bar) */}
         <section aria-labelledby="browse-title">
           <p className="eyebrow mb-4 text-brand">
             Off campus. On your terms.
           </p>
-            <h1
+          <h1
             id="browse-title"
             className="text-[clamp(2.5rem,5.5vw,4.5rem)] leading-[1] font-medium tracking-[-0.035em]">
             Find your next place{" "}
@@ -75,9 +72,6 @@ export default async function BrowseListingsPage({searchParams,} : { searchParam
           bedrooms: sp.bedrooms ?? "",
           moveIn: sp.move_in ?? "",
         }}/>
-
-         {/* end of the title and search bar */}
-
 
         <div className="mt-8 grid items-start gap-8 lg:grid-cols-[280px_minmax(0,1fr)]">
           <Preferences current={{

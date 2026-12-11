@@ -3,6 +3,7 @@ import "server-only";
 import { revalidatePath } from "next/cache";
 import { listingEditHref } from "../listings/format";
 import { getUser } from "../shared/auth";
+import { MAX_LISTING_ID } from "../shared/constants";
 import {
   type ListingEditSubmission,
   listingStatuses
@@ -54,7 +55,7 @@ export async function saveListingEdit(
   if (
     !Number.isInteger(edit.id) ||
     edit.id < 1 ||
-    edit.id > 2147483647 ||
+    edit.id > MAX_LISTING_ID ||
     !listingStatuses.some(([value]) => value === status)
   )
     return { error: "Check the listing status and try again." };

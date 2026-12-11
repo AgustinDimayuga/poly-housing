@@ -1,5 +1,7 @@
 import "server-only";
 
+import { STORAGE_REQUEST_TIMEOUT_MS } from "../shared/constants";
+
 const uuid =
   "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 export const uuidPattern = new RegExp(`^${uuid}$`);
@@ -55,7 +57,7 @@ export function photoStorage() {
       body: body ? JSON.stringify(body) : undefined,
       cache: "no-store",
       redirect: "error",
-      signal: AbortSignal.timeout(10_000)
+      signal: AbortSignal.timeout(STORAGE_REQUEST_TIMEOUT_MS)
     });
   }
 

@@ -17,6 +17,7 @@ import { postReview } from "./action";
 
 const inputClass =
   "min-h-[42px] w-full px-2.5 text-[13px] outline-none focus:border-poly-green-dark focus:ring-2 focus:ring-poly-green-dark/15";
+const REVIEW_MAX_LENGTH = 2000;
 function Section({
   title,
   children
@@ -249,7 +250,7 @@ export default function ReviewForm({
             id="review"
             name="review"
             required
-            maxLength={2000}
+            maxLength={REVIEW_MAX_LENGTH}
             value={review}
             onChange={(e) => setReview(e.target.value)}
             aria-describedby="review-help"
@@ -259,8 +260,9 @@ export default function ReviewForm({
           <p
             id="review-help"
             className="-mt-1 text-[11px] leading-4 text-under-input">
-            {review.length.toLocaleString()} / 2,000 characters
-            · Be specific about your experience living here.
+            {review.length.toLocaleString()} /{" "}
+            {REVIEW_MAX_LENGTH.toLocaleString()} characters · Be
+            specific about your experience living here.
           </p>
           <Textarea
             id="budget"

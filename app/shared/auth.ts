@@ -1,4 +1,3 @@
-// lib/auth.ts
 import "server-only";
 
 import { cookies } from "next/headers";
@@ -10,7 +9,6 @@ export async function getUser() {
   if (!token) return null;
 
   const res = await fetch(`${process.env.API_URL}/user/me`, {
-    // match your route path
     headers: { Authorization: `Bearer ${token}` },
     cache: "no-store"
   });

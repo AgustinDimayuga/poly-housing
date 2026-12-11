@@ -11,7 +11,11 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "test:ui": "playwright test",
-    "test:all": "pnpm test && pnpm test:ui"
+    "test:all": "pnpm test && pnpm test:ui",
+    "dev:api": "cd backend && uv run fastapi dev app/main.py",
+    "db:up": "cd backend && docker compose up -d",
+    "db:down": "cd backend && docker compose stop",
+    "db:migrate": "cd backend && uv run alembic upgrade head"
   },
   "dependencies": {
     "lenis": "^1.3.30",

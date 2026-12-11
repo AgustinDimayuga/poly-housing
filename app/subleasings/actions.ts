@@ -8,6 +8,7 @@ import {
 import { saveListingEdit } from "../posting/edit-listing";
 import { amenities, rentInclusions } from "../posting/fields";
 import { unitTypes } from "./fields";
+import { MAX_BATHROOMS, MIN_BATHROOMS } from "../shared/constants";
 
 const detailFields = [
   "title",
@@ -108,8 +109,8 @@ export async function publishSublease(
     !Number.isInteger(bedrooms) ||
     bedrooms < 0 ||
     !Number.isInteger(bathrooms * 2) ||
-    bathrooms < 0.5 ||
-    bathrooms > 99.5 ||
+    bathrooms < MIN_BATHROOMS ||
+    bathrooms > MAX_BATHROOMS ||
     (area !== null && (!Number.isInteger(area) || area < 1)) ||
     !Number.isFinite(rent) ||
     rent < 0 ||

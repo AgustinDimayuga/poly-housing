@@ -78,6 +78,7 @@ const costLines = [
 ];
 
 const ease = [0.22, 1, 0.36, 1] as const;
+const SWIPE_THRESHOLD_PX = 50;
 
 export default function Costs() {
   const ref = useRef<HTMLElement>(null);
@@ -101,8 +102,7 @@ export default function Costs() {
     slides[(index - 1 + slides.length) % slides.length];
   const next = slides[(index + 1) % slides.length];
 
-  // Desktop: a round arrow follows the mouse across the carousel and points
-  // toward the half it's in; clicking moves that way.
+  // desktop: a round arrow follows the mouse and points toward the half it's in
   const stageRef = useRef<HTMLDivElement>(null);
   const [hovering, setHovering] = useState(false);
   const [side, setSide] = useState<1 | -1>(1);
@@ -143,7 +143,7 @@ export default function Costs() {
     if (!start) return;
     const dx = e.clientX - start.x;
     if (
-      Math.abs(dx) > 50 &&
+      Math.abs(dx) > SWIPE_THRESHOLD_PX &&
       Math.abs(dx) > Math.abs(e.clientY - start.y)
     ) {
       go(dx < 0 ? 1 : -1);

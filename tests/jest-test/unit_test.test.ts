@@ -30,13 +30,13 @@ const listingdata = {
 };
 
 describe("Listing Validation Unit Tests", () => {
-  test("Rejects listing with zero bedrooms", async () => {
+  test("Rejects listing with a negative bedroom count", async () => {
     const response = await fetch(`${backend}/listings/`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         ...listingdata,
-        bedroom: 0
+        bedroom: -1
       })
     });
 

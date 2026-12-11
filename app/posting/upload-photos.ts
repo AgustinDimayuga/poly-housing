@@ -1,4 +1,5 @@
 import { prepareListingPhotoUploads } from "./actions";
+import { PHOTO_UPLOAD_TIMEOUT_MS } from "../shared/constants";
 
 export type NewPhoto = {
   src: string;
@@ -38,7 +39,7 @@ export async function uploadPostingPhotos(
       method: "PUT",
       headers: { "Content-Type": file.type },
       body: file,
-      signal: AbortSignal.timeout(120_000)
+      signal: AbortSignal.timeout(PHOTO_UPLOAD_TIMEOUT_MS)
     }).catch(() => null);
     if (!response?.ok)
       return `Couldn't upload ${file.name}. Try again.`;

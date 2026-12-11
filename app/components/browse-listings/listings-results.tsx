@@ -3,7 +3,7 @@ import PaginationNav from "./pagination-nav";
 import SortSelect from "./sort-select";
 import { filterListingsfilters, type ListingSort } from "../../listings/navbar";
 
-const PAGE_SIZE = 12;
+export const PAGE_SIZE = 12;
 
 type Params = {
   min_price?: string;
@@ -65,7 +65,7 @@ export default async function ListingsResults({
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const currentPage = Math.min(initialPage, totalPages);
 
-  // requested page was out of range (e.g. filters changed since the link was made) - refetch the clamped page
+  // page was out of range; refetch the clamped page
   const visible =
     currentPage === initialPage
       ? items

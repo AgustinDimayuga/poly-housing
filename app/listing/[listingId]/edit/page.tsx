@@ -10,6 +10,7 @@ import {
   amenities,
   rentInclusions
 } from "../../../posting/fields";
+import { MAX_LISTING_ID } from "../../../shared/constants";
 
 export const metadata: Metadata = {
   title: "Edit listing | PolyHousing"
@@ -99,7 +100,7 @@ export default async function EditListingPage({
   const { listingId } = await params;
   if (
     !/^[1-9]\d{0,9}$/.test(listingId) ||
-    Number(listingId) > 2147483647
+    Number(listingId) > MAX_LISTING_ID
   )
     notFound();
 

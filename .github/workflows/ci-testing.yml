@@ -61,7 +61,7 @@ jobs:
 
       - name: Run database migrations
         working-directory: backend
-        run: uv run alembic upgrade fed2b9f04a50
+        run: uv run alembic upgrade head
 
       - name: Start backend API
         working-directory: backend
@@ -84,6 +84,6 @@ jobs:
           "
           curl -sf -X POST http://127.0.0.1:8000/auth/users \
             -H "Content-Type: application/json" \
-            -d '{"role":"LANDLORD","name":"CI Seed Landlord","email":"ci-seed@polyhousing.test","password":"ci-seed-password-123"}'
+            -d '{"role":"REALTOR","name":"CI Seed Realtor","email":"ci-seed@polyhousing.test","password":"ci-seed-password-123","license_num":"CI-0001","license_state":"CA"}'
 
       - run: pnpm test

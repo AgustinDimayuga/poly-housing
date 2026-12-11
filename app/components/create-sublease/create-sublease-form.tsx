@@ -26,6 +26,7 @@ import {
   photoExtension
 } from "../../posting/photo-files";
 import { publishSublease } from "../../subleasings/actions";
+import { MAX_BATHROOMS, MIN_BATHROOMS } from "../../shared/constants";
 import { unitTypes } from "../../subleasings/fields";
 import {
   listingStatuses,
@@ -83,8 +84,7 @@ export default function CreateSubleaseForm({
     };
   }, []);
 
-  // The post button sits at the bottom of a long form - without this the
-  // skeleton (and the listing it resolves to) render below the fold.
+  // scroll up so the publish skeleton isn't below the fold
   useEffect(() => {
     if (publishing && !edit)
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -546,8 +546,8 @@ export default function CreateSubleaseForm({
                 {...field("bathrooms")}
                 placeholder="# of Bathrooms"
                 type="number"
-                min="0.5"
-                max="99.5"
+                min={MIN_BATHROOMS}
+                max={MAX_BATHROOMS}
                 step="0.5"
                 required
               />

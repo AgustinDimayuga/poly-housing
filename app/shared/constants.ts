@@ -1,0 +1,6 @@
+export const MAX_LISTING_ID = 2147483647;
+export const MIN_BATHROOMS = 0.5;
+export const MAX_BATHROOMS = 99.5;
+export const SESSION_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
+export const STORAGE_REQUEST_TIMEOUT_MS = 10_000;
+export const PHOTO_UPLOAD_TIMEOUT_MS = 120_000;

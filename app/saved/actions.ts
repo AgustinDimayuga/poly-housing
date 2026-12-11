@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
+import { MAX_LISTING_ID } from "../shared/constants";
 
 export async function setListingSaved(
   listingId: number,
@@ -13,7 +14,7 @@ export async function setListingSaved(
   if (
     !Number.isInteger(listingId) ||
     listingId < 1 ||
-    listingId > 2147483647
+    listingId > MAX_LISTING_ID
   ) {
     return { error: "This listing is unavailable." };
   }

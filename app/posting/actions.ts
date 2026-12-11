@@ -10,6 +10,7 @@ import {
   verifyListingPhotos
 } from "./edit-listing";
 import { getUser } from "../shared/auth";
+import { MAX_BATHROOMS, MIN_BATHROOMS } from "../shared/constants";
 import {
   amenities,
   propertyTypes,
@@ -201,8 +202,8 @@ export async function publishListing(
     !Number.isInteger(bedrooms) ||
     bedrooms < 0 ||
     !Number.isInteger(bathrooms * 2) ||
-    bathrooms < 0.5 ||
-    bathrooms > 99.5 ||
+    bathrooms < MIN_BATHROOMS ||
+    bathrooms > MAX_BATHROOMS ||
     (area !== null && (!Number.isInteger(area) || area < 1)) ||
     !Number.isFinite(rent) ||
     rent < 0

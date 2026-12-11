@@ -8,7 +8,9 @@ Dependencies are managed with [uv](https://docs.astral.sh/uv/).
 ```
 backend/
   app/
-    main.py        FastAPI app; all routes live under /api
+    main.py        FastAPI app; only /api/health lives under /api,
+                   other routers (auth, user, listings, reviews)
+                   are mounted at the root (e.g. /listings, /auth/users)
     config.py      settings loaded from backend/.env
     db.py          engine, session, Base, DbSession dependency
     models.py      SQLAlchemy tables
@@ -29,9 +31,11 @@ uv run fastapi dev app/main.py   # http://127.0.0.1:8000/docs
 ```
 
 From the repo root you can use `pnpm dev:api` and
-`pnpm db:migrate` instead. Run `pnpm dev` alongside it; Next.js
-proxies `/api/*` to the backend (override the target with
-`BACKEND_URL`).
+`pnpm db:migrate` instead. Run `pnpm dev` alongside it; the
+frontend reads the backend's base URL from `API_URL` (set in the
+repo root's `.env.local`, e.g. `http://127.0.0.1:8000`) and calls
+it directly from server-side code — there is no Next.js proxy/
+rewrite in front of it.
 
 ### Local database (Docker)
 
