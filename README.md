@@ -9,6 +9,9 @@ listings for later, read and leave reviews from past residents, and
 contact listing owners directly, while giving landlords and realtors a
 place to post and manage their listings.
 
+## Figma Design 
+  [https://www.figma.com/design/067tzg3iAZAtgfUTUt7eb9/Untitled?node-id=0-1&t=oCVkxmizyiX8vXMh-1](url) 
+
 ## Tech stack
 
 - **Frontend:** Next.js (App Router) + React + TypeScript, Tailwind CSS
